@@ -403,6 +403,24 @@ Spike findings that shaped the code:
   With no Wi-Fi 15 s after power-on they start anyway (then a later Matter start has the old,
   small margin; rare, and the crash-loop safety net covers it). The audio and LED task stacks
   were also cut from 8 KB to 5 KB (they never used more than ~2.4 KB).
+- **Power dips at start-up (0.10.5):** with the strip installed, a bright saved setting
+  (Solid white at 50%) locked the lights up at every power-on. When the lights started, the
+  strip went from dark to ~4.5 A in one frame while Wi-Fi and Matter were busy; the 5 V
+  supply dipped and the ESP32's brownout detector reset it. The LEDs kept showing their last
+  frame through the reset, so the next start-up was dipped again as soon as Wi-Fi started:
+  a reset loop, not a hang, so no watchdog or rollback could end it, only switching off at
+  the plug (which clears the strip). It looked like a firmware fault because it depended on
+  the saved brightness; 0.10.4 did it too. Three changes:
+  - **Soft start** (`SoftStart`, unit-tested): the strip fades up over 2 s when the lights
+    start and whenever they are switched on. Brightness changes while on are not slowed.
+  - **Dark strip first** (`StripBlank`): `setup()` sends one all-dark frame through the
+    core's RMT functions before anything else, then releases the pin for FastLED. A dip
+    now costs one restart instead of a loop.
+  - **Power-dip counter** (`PowerDips`, `dips` key): brownout restarts are counted in flash
+    and shown under Settings → Status ("Power dips"), so dips during normal running show up.
+    A very quick off/on at the plug can also count as one.
+  A 1000 µF capacitor across the ESP32's 5V and GND pins would keep the dip off the board
+  itself; it isn't fitted yet.
 - **Memory:** Matter's encryption needs internal RAM. The stats line and Settings show free
   internal RAM and the lowest it has been since start-up; the start-up log has `memory:`
   lines at each stage (start, LEDs and audio started, before Matter, Matter started, Matter

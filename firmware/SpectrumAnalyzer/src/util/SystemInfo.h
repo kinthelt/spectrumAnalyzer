@@ -6,6 +6,8 @@ const char* resetReasonText();
 
 // The last reset was the power coming on (or dipping): power-on or brownout.
 bool resetWasPowerUp();
+// The last reset was a power dip (the brownout detector).
+bool resetWasPowerDip();
 // The last reset was a crash or a watchdog.
 bool resetWasCrash();
 

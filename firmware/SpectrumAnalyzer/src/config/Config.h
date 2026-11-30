@@ -6,7 +6,7 @@
 namespace config {
 
 // ---- Firmware ----------------------------------------------------------------
-constexpr const char* kFirmwareVersion = "0.10.4";
+constexpr const char* kFirmwareVersion = "0.10.5";
 constexpr uint32_t kSerialBaud = 115200;
 
 // ---- LED strip: Adafruit 1376, 5 m x 30 LED/m --------------------------------
@@ -162,6 +162,10 @@ constexpr uint32_t kAudioTaskStackBytes = 5120;   // bench: never more than ~2.2
 // GST60A05's 6 A for the board. (It was 2000 mA on the bench's thin jumper wires.)
 constexpr uint8_t kSupplyVolts = 5;
 constexpr uint32_t kPowerLimitMilliamps = 5000;
+// Soft start (leds/SoftStart.h): the strip fades up over this long when the lights
+// start and when they are switched on. A bright strip switching on in one frame
+// dipped the supply enough to reset the ESP32.
+constexpr uint32_t kSoftStartMillis = 2000;
 
 // ---- Output ------------------------------------------------------------------
 constexpr uint8_t kDefaultBrightness = 64;   // 0-255, global brightness

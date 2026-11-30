@@ -56,6 +56,8 @@ struct DeviceStatus {
   uint32_t heapFree = 0;
   uint32_t heapLowest = 0;
   std::string startupProblem;            // the previous start-up didn't finish (StartupLog)
+  uint32_t powerDips = 0;                // restarts from a power dip so far (PowerDips)
+  bool powerDipThisStart = false;        // this start followed one
 };
 
 namespace web_api {

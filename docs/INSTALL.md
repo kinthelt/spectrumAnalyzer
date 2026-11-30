@@ -10,7 +10,7 @@ Tick each box as you go. A multimeter is needed for sections 4 and 6.
 
 ## 1. Before anything comes apart (on the bench)
 
-- [ ] The board runs the current firmware from `main` (Settings → Status → Firmware: 0.10.3 or
+- [ ] The board runs the current firmware from `main` (Settings → Status → Firmware: 0.10.5 or
       later), and Apple Home and Google Home both control it.
 - [ ] Note the lights' IP address (Settings, or Share). Set a **DHCP reservation** for it on the
       router, so the Share QR code and `tools/build.sh ota <ip>` keep working.
@@ -94,8 +94,10 @@ Only 5 V goes up into the ceiling. The power supply stays at the outlet, switche
 
 ## 5. First power-up
 
-- [ ] Switch on at the plug. Expected: **the strip stays dark for about 5 seconds**, while
-      Wi-Fi connects and Matter starts, then comes on in its last mode.
+- [ ] Switch on at the plug. Expected: **the strip stays dark for about 10–15 seconds**,
+      while Wi-Fi connects and Matter starts, then fades up over 2 seconds in its last mode.
+- [ ] Settings → Status shows **no "Power dips" line** (or only ones from switching off and on
+      quickly at the plug).
 - [ ] The web page loads (`http://spectrum.local` or the IP). Settings → Status:
   - [ ] Firmware is the version from section 1.
   - [ ] Wi-Fi signal **-75 dBm or better** (the ceiling may be worse than the bench).

@@ -30,6 +30,15 @@ Set on the web page under **Settings → Strip setup** (no reflashing needed):
 
 "Reset settings" keeps these, like Wi-Fi.
 
+### Power dips
+
+When the lights start, or are switched on, the strip fades up over 2 seconds. Switching a
+bright strip on all at once dipped the power supply enough to restart the board, and then
+kept restarting it (the lights looked frozen until switched off at the plug). If the supply
+ever dips enough to restart the board, **Settings → Status** shows a **Power dips** line with
+how many so far. Switching off and on very quickly at the plug can count as one too; dips
+without that mean the supply or its wiring is struggling.
+
 ## Building from the command line
 
 `tools/build.sh` wraps [arduino-cli](https://arduino.github.io/arduino-cli/) with the board

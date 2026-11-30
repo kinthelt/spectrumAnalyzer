@@ -17,6 +17,7 @@
 #include "../update/UpdateProgress.h"
 #include "../util/Shared.h"
 #include "LedOutput.h"
+#include "SoftStart.h"
 
 class LedTask {
  public:
@@ -53,6 +54,8 @@ class LedTask {
   UpdateProgress updateProgress_;
   unsigned updateVersion_ = 0;
   bool showingUpdate_ = false;
+  SoftStart softStart_{config::kSoftStartMillis};
+  uint8_t appliedBrightness_ = 0;   // last brightness given to FastLED
   int heldFrames_ = 0;   // frames sent since the strip started holding the update colour
   AudioFrame audioFrame_;
   bool haveAudio_ = false;

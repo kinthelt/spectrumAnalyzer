@@ -27,6 +27,8 @@ bool resetWasPowerUp() {
   return r == ESP_RST_POWERON || r == ESP_RST_BROWNOUT;
 }
 
+bool resetWasPowerDip() { return esp_reset_reason() == ESP_RST_BROWNOUT; }
+
 bool resetWasCrash() {
   const esp_reset_reason_t r = esp_reset_reason();
   return r == ESP_RST_PANIC || r == ESP_RST_INT_WDT || r == ESP_RST_TASK_WDT || r == ESP_RST_WDT;

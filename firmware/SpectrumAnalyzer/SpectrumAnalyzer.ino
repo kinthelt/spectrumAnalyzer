@@ -24,6 +24,7 @@
 #include "src/diag/AudioMonitor.h"
 #include "src/diag/SerialConsole.h"
 #include "src/leds/LedTask.h"
+#include "src/leds/StripBlank.h"
 #include "src/net/Connectivity.h"
 #include "src/net/PowerCycleCounter.h"
 #include "src/net/StationIp.h"
@@ -33,6 +34,7 @@
 #include "src/smarthome/MatterBridge.h"
 #include "src/update/FirmwareUpdate.h"
 #include "src/util/Log.h"
+#include "src/util/PowerDips.h"
 #include "src/util/Shared.h"
 #include "src/util/StartupLog.h"
 #include "src/util/SystemInfo.h"
@@ -58,6 +60,7 @@ static LedTask ledTask(audio, sharedSettings, firmwareUpdate.progress());
 static AudioMonitor audioMonitor;
 static Connectivity connectivity;
 static PowerCycleCounter powerCycles(store);
+static PowerDips powerDips(store);
 static SerialConsole console(settings, audio, audioMonitor, connectivity);
 static uint32_t monitoredSequence = 0;
 
@@ -133,6 +136,8 @@ static DeviceStatus deviceStatus() {
   st.homeQrPayload = home.qrPayload;
 
   st.startupProblem = startupLog.previousProblem();
+  st.powerDips = powerDips.count();
+  st.powerDipThisStart = powerDips.thisStartWasDip();
   st.stripChosen = strip.chosen();
   st.stripRunning = strip.running();
   st.heapFree = ESP.getFreeHeap();
@@ -175,12 +180,19 @@ static void startLoopWatchdog() {
 
 void setup() {
   startLoopWatchdog();
+  // Dark strip first, before Wi-Fi: after a reset it may still be lit (StripBlank.h).
+  const bool stripBlanked = blankStrip(config::kLedDataPin, config::kMaxLedCount);
   Serial.begin(config::kSerialBaud);
   delay(500);   // give the USB serial port a moment so the first lines aren't lost
 
   logBootInfo();
   logMemory("start");
+  if (!stripBlanked) LOG_WARN("boot", "the strip may still show its last frame");
   store.begin();
+  powerDips.begin(resetWasPowerDip());
+  if (powerDips.thisStartWasDip()) {
+    LOG_WARN("boot", "this start followed a power dip (%lu so far)", (unsigned long)powerDips.count());
+  }
   startupLog.begin(config::kFirmwareVersion);
   if (!startupLog.previousProblem().empty()) {
     LOG_WARN("boot", "the previous start-up didn't finish: %s", startupLog.previousProblem().c_str());

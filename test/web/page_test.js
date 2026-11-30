@@ -226,6 +226,13 @@ async function openPage(browser, phone, scheme = "light") {
       await page.waitForFunction(() => document.querySelector("#facts").textContent.includes("Didn't finish: firmware 0.12.0 stopped at Matter starting"),
                                  null, { timeout: 4000 });
       await fetch(`${BASE}/__startup-problem`, { method: "POST", body: new URLSearchParams({ text: "" }) });
+      assert.ok(!(await page.textContent("#facts")).includes("Power dips"), "no dips, no line");
+      await fetch(`${BASE}/__power-dips`, { method: "POST", body: new URLSearchParams({ count: "3", thisStart: "1" }) });
+      await page.waitForFunction(() => document.querySelector("#facts").textContent.includes("3 so far (one just before this start)"),
+                                 null, { timeout: 4000 });
+      await fetch(`${BASE}/__power-dips`, { method: "POST", body: new URLSearchParams({ count: "3", thisStart: "0" }) });
+      await page.waitForFunction(() => { const t = document.querySelector("#facts").textContent; return t.includes("3 so far") && !t.includes("before this start"); },
+                                 null, { timeout: 4000 });
       const facts = await page.textContent("#facts");
       assert.ok(facts.includes("Home Wi-Fi") && facts.includes("strong signal") && facts.includes("43%"), facts);
       const t0 = Date.now() / 1000;

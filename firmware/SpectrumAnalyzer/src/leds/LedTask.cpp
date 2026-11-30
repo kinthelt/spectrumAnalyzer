@@ -9,7 +9,8 @@ void LedTask::start(int count) {
   leds_.begin(count);
   count_ = leds_.count();
   settingsVersion_ = settings_.get(&current_);
-  leds_.setBrightness(current_.brightness);
+  leds_.setBrightness(0);   // the first frames fade up (SoftStart)
+  appliedBrightness_ = 0;
   stats_.begin(millis());
 
   if (xTaskCreatePinnedToCore(entry, "leds", config::kLedTaskStackBytes, this,
@@ -41,10 +42,7 @@ void LedTask::drawFrame(uint32_t nowMillis) {
   }
 
   // Settings changed in the loop (console, web page): take a copy.
-  if (settings_.version() != settingsVersion_) {
-    settingsVersion_ = settings_.get(&current_);
-    if (!showingUpdate_) leds_.setBrightness(current_.brightness);
-  }
+  if (settings_.version() != settingsVersion_) settingsVersion_ = settings_.get(&current_);
 
   // Audio that has stopped arriving counts as none (the spectrum modes go dark).
   const bool audioFresh = haveAudio_ && nowMillis - lastAudioMillis_ < config::kAudioStaleMillis;
@@ -55,9 +53,14 @@ void LedTask::drawFrame(uint32_t nowMillis) {
   if (update_.version() != updateVersion_) updateVersion_ = update_.get(&updateProgress_);
   const bool showUpdate = update_bar::render(updateProgress_, nowMillis, config::kUpdateFailFlashMillis,
                                              frame_, count_);
-  if (showUpdate != showingUpdate_) {
-    showingUpdate_ = showUpdate;
-    leds_.setBrightness(showUpdate ? config::kUpdateBrightness : current_.brightness);
+  showingUpdate_ = showUpdate;
+  // The mode's brightness, faded up after the lights start or are switched on.
+  // Called every frame so it sees every switch-on, even during an update.
+  const uint8_t eased = softStart_.apply(current_.brightness, current_.on, nowMillis);
+  const uint8_t brightness = showUpdate ? config::kUpdateBrightness : eased;
+  if (brightness != appliedBrightness_) {
+    leds_.setBrightness(brightness);
+    appliedBrightness_ = brightness;
   }
   // While the file is written to flash, send the steady colour a few times and
   // then leave the strip alone: frames sent during flash writes get garbled.
