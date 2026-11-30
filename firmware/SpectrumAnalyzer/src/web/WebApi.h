@@ -3,7 +3,9 @@
 // what a request means is plain C++ and unit-tested on a PC.
 //
 //   GET  /api/state            -> stateJson()
-//   POST /api/state            on, mode, brightness, colourA, colourB, spectrumColour
+//   POST /api/state            on, mode, brightness, colourA, colourB, spectrumColour,
+//                              rainbowShift (all|sweep), rainbowSeconds (5-300),
+//                              scannerTenths (10-100), scannerMotion (bounce|swing), scannerMusic
 //   POST /api/preset/<action>  save (slot, name?), recall (slot), rename (slot, name), delete (slot)
 //   POST /api/strip            ledCount, bassEnd (left|right)
 //   (POST /api/action/<name> and POST /api/update are handled in WebUi.)

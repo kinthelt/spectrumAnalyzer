@@ -6,7 +6,7 @@
 namespace config {
 
 // ---- Firmware ----------------------------------------------------------------
-constexpr const char* kFirmwareVersion = "0.10.6";
+constexpr const char* kFirmwareVersion = "0.11.2";
 constexpr uint32_t kSerialBaud = 115200;
 
 // ---- LED strip: Adafruit 1376, 5 m x 30 LED/m --------------------------------
@@ -176,8 +176,27 @@ constexpr uint32_t kFrameIntervalMicros = 10000;   // 100 frames per second targ
 constexpr uint32_t kStatsIntervalMillis = 5000;    // how often stats go to serial
 
 // ---- Lighting modes ----------------------------------------------------------
-// Rainbow (and the spectrum modes' rainbow cycle): one full trip round the colour wheel.
-constexpr uint32_t kRainbowCycleMillis = 60000;
+// Rainbow (and the spectrum modes' rainbow colour): one full trip round the colour
+// wheel takes rainbowSeconds (a setting, kMin..kMaxRainbowSeconds). In Sweep, the strip
+// shows kRainbowSweepSpan of the wheel at once.
+constexpr uint16_t kDefaultRainbowSeconds = 60;
+constexpr uint16_t kMinRainbowSeconds = 5;
+constexpr uint16_t kMaxRainbowSeconds = 300;
+constexpr float kRainbowSweepSpan = 0.25f;
+
+// Scanner (Larson scanner): an eye of light sweeping end to end and back, in colour A.
+constexpr uint8_t kDefaultScannerTenths = 30;   // 3 s per sweep, end to end
+constexpr uint8_t kMinScannerTenths = 10;       // 1 s
+constexpr uint8_t kMaxScannerTenths = 100;      // 10 s
+constexpr float kScannerEyeLeds = 5.0f;         // the eye's width
+constexpr float kScannerTailLeds = 20.0f;       // the tail fades out over about this many LEDs
+// Following the music: brightness follows the music's loudness (the average of the
+// spectrum levels, which the automatic gain already scales), down to kScannerQuietLevel
+// of the set brightness in silence. kScannerFullLevel average counts as full.
+constexpr float kScannerQuietLevel = 0.25f;
+constexpr float kScannerFullLevel = 0.5f;
+constexpr float kScannerMusicAttackSeconds = 0.03f;
+constexpr float kScannerMusicReleaseSeconds = 0.3f;
 
 // Twinkle: each dark LED lights up at random, on average this often per second...
 constexpr float kTwinkleStartsPerLedPerSecond = 0.08f;

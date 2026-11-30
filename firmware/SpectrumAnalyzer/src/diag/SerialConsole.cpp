@@ -33,7 +33,7 @@ void SerialConsole::printHelp() {
       "  status                 show current settings and presets\n"
       "  on | off               turn the strip on or off\n"
       "  bright <0-255>         set brightness\n"
-      "  mode <name>            solid, gradient, rainbow, twinkle,\n"
+      "  mode <name>            solid, gradient, rainbow, twinkle, scanner,\n"
       "                         spectrum-snappy, spectrum-smooth\n"
       "  colour a|b <RRGGBB>    set colour A or B, e.g. colour a FF8000\n"
       "  spectrum rainbow|fixed spectrum colouring\n"

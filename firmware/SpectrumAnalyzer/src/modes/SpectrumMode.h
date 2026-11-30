@@ -3,12 +3,13 @@
 //   Snappy  instant rise, fast fall; a sudden new peak flashes toward white.
 //   Smooth  softened rise; each LED holds its peak briefly, then falls slowly.
 //
-// Colour: the whole strip in one hue slowly cycling through the rainbow, or
-// colour A (settings.spectrumColour). In silence the strip fades to dark.
+// Colour: the rainbow (all at once or sweeping, at the rainbow speed; see
+// RainbowMode.h) or colour A (settings.spectrumColour). In silence the strip fades to dark.
 #pragma once
 
 #include "../config/Config.h"
 #include "LightMode.h"
+#include "RainbowMode.h"
 
 class SpectrumMode : public LightMode {
  public:
@@ -34,4 +35,5 @@ class SpectrumMode : public LightMode {
   float flash_[kMaxLeds] = {};     // Snappy: 1 at a new peak, fading to 0
   float hold_[kMaxLeds] = {};      // Smooth: seconds left holding the peak
   float fade_ = 0.0f;              // 1 = full, 0 = faded out for silence
+  RainbowClock rainbow_;           // where the rainbow colour is (spectrumColour = rainbow)
 };

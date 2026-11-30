@@ -82,7 +82,7 @@ async function openPage(browser, phone, scheme = "light") {
 
     await check("first view: title, 6 modes, no presets yet but an add button, power on", async () => {
       assert.strictEqual(await page.textContent("h1"), "Spectrum Lights");
-      assert.strictEqual(await page.locator("#modes .mode").count(), 6);
+      assert.strictEqual(await page.locator("#modes .mode").count(), 7);
       assert.strictEqual(await page.locator("#presets .preset").count(), 0);
       assert.ok(await page.isVisible("#add-preset"));
       assert.strictEqual(await page.getAttribute("#power", "aria-checked"), "true");
@@ -122,6 +122,68 @@ async function openPage(browser, phone, scheme = "light") {
       assert.ok(!(await page.isVisible("#colour-a-row")), "rainbow spectrum needs no colour picker");
       await page.click('[data-sc="fixed"]');
       await page.waitForSelector("#colour-a-row", { state: "visible" });
+    });
+
+    await check("scanner and rainbow controls: shown for the right modes, sending the right values", async () => {
+      const t0 = Date.now() / 1000;
+      const sent = async (field) => (await requests(t0)).filter((r) => r.fields && field in r.fields).map((r) => r.fields[field]);
+      const slide = (sel, val) => page.evaluate(([sel, val]) => {
+        const s = document.querySelector(sel);
+        s.value = val;
+        s.dispatchEvent(new Event("input", { bubbles: true }));
+      }, [sel, val]);
+
+      // Scanner: colour A, speed, movement, follow the music; no rainbow controls.
+      await page.click('[data-mode="scanner"]');
+      await page.waitForSelector("#scanner-controls", { state: "visible" });
+      assert.ok(await page.isVisible("#colour-a-row") && !(await page.isVisible("#rainbow-controls")));
+      assert.strictEqual(await page.textContent("#scanner-value"), "3.0 s per sweep");
+      await slide("#scanner-speed", 100);   // far right: fastest
+      await page.waitForFunction(() => document.querySelector("#scanner-value").textContent === "1.0 s per sweep");
+      await page.click('#scanner-motion [data-sm="bounce"]');
+      await page.waitForFunction(() => document.querySelector('#scanner-motion [data-sm="bounce"]').getAttribute("aria-checked") === "true");
+      await page.click("#scanner-music");
+      await page.waitForFunction(() => document.querySelector("#scanner-music").getAttribute("aria-checked") === "true");
+      await page.waitForTimeout(300);
+      assert.deepStrictEqual(await sent("scannerTenths"), ["10"]);
+      assert.deepStrictEqual(await sent("scannerMotion"), ["bounce"]);
+      assert.deepStrictEqual(await sent("scannerMusic"), ["1"]);
+      const small = await page.evaluate(() => [...document.querySelectorAll("#colour-card button, #colour-card input")]
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => [el.id || el.textContent, el.getBoundingClientRect().height]).filter(([, h]) => h < 40));
+      assert.deepStrictEqual(small, [], "tap targets");
+      await page.screenshot({ path: path.join(OUT, `${phone}-scanner.png`), fullPage: true });
+
+      // Rainbow mode: colour shift and speed, no scanner controls.
+      await page.click('[data-mode="rainbow"]');
+      await page.waitForSelector("#rainbow-controls", { state: "visible" });
+      assert.ok(!(await page.isVisible("#scanner-controls")));
+      assert.strictEqual(await page.textContent("#rainbow-value"), "1 min per cycle");
+      await page.click('#rainbow-shift [data-rs="sweep"]');
+      await page.waitForFunction(() => document.querySelector("#colour-note").textContent.startsWith("A quarter"));
+      await slide("#rainbow-speed", 100);   // far right: 5 s
+      await page.waitForFunction(() => document.querySelector("#rainbow-value").textContent === "5 s per cycle");
+      await page.waitForTimeout(300);
+      await slide("#rainbow-speed", 0);     // far left: 5 min
+      await page.waitForFunction(() => document.querySelector("#rainbow-value").textContent === "5 min per cycle");
+      await page.waitForTimeout(300);
+      assert.deepStrictEqual(await sent("rainbowSeconds"), ["5", "300"]);
+      await page.screenshot({ path: path.join(OUT, `${phone}-rainbow.png`), fullPage: true });
+
+      // Spectrum: rainbow controls with the rainbow colour, not with a fixed colour.
+      await page.click('[data-mode="spectrum-smooth"]');
+      await page.waitForSelector("#rainbow-controls", { state: "visible" });
+      await page.click('[data-sc="fixed"]');
+      await page.waitForSelector("#rainbow-controls", { state: "hidden" });
+      await page.click('[data-sc="rainbow"]');
+      await page.waitForSelector("#rainbow-controls", { state: "visible" });
+
+      // Leave things as the earlier tests left them (the preset test relies on it).
+      await fetch(`${BASE}/api/state`, { method: "POST", body: new URLSearchParams({
+        mode: "spectrum-snappy", rainbowShift: "all", rainbowSeconds: 60, scannerTenths: 30,
+        scannerMotion: "swing", scannerMusic: 0 }) });
+      await page.waitForFunction(() => document.querySelector('[data-mode="spectrum-snappy"]').getAttribute("aria-checked") === "true",
+                                 null, { timeout: 4000 });
     });
 
     await check("dragging brightness sends at most ~10 requests a second, ending on the last value", async () => {

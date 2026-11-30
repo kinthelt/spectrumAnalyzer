@@ -31,7 +31,7 @@ MARKER = re.search(r'kText\[\] = "([^"]+)"',
 UPDATE_MAX_BYTES = 0x330000   # app slot of the "Matter 8MB with spiffs" scheme
 WHICH = ("Choose SpectrumAnalyzer.ino.esp32s3.bin from the sketch folder (Sketch > Export Compiled "
          "Binary in the Arduino IDE).")
-MODES = ["spectrum-snappy", "spectrum-smooth", "solid", "gradient", "rainbow", "twinkle"]
+MODES = ["spectrum-snappy", "spectrum-smooth", "solid", "gradient", "rainbow", "twinkle", "scanner"]
 NAME_MAX_BYTES = 24
 
 
@@ -52,7 +52,8 @@ class Lights:
         self.lock = threading.Lock()
         self.revision = 1
         self.s = dict(on=True, mode="spectrum-smooth", brightness=64, colourA="#FFA03C",
-                      colourB="#2850FF", spectrumColour="rainbow")
+                      colourB="#2850FF", spectrumColour="rainbow", rainbowShift="all",
+                      rainbowSeconds=60, scannerTenths=30, scannerMotion="swing", scannerMusic=False)
         self.presets = [None] * 8
         self.names = [f"Preset {i + 1}" for i in range(8)]
         self.started = time.time()
@@ -113,6 +114,26 @@ class Lights:
                 if not re.fullmatch(r"#?[0-9a-fA-F]{6}", f[k]):
                     return f"'{k}' must be #RRGGBB"
                 nxt[k] = "#" + f[k].lstrip("#").upper()
+        if "rainbowShift" in f:
+            if f["rainbowShift"] not in ("all", "sweep"):
+                return "'rainbowShift' must be all or sweep"
+            nxt["rainbowShift"] = f["rainbowShift"]
+        if "rainbowSeconds" in f:
+            if not re.fullmatch(r"\d+", f["rainbowSeconds"]) or not 5 <= int(f["rainbowSeconds"]) <= 300:
+                return "'rainbowSeconds' must be 5-300"
+            nxt["rainbowSeconds"] = int(f["rainbowSeconds"])
+        if "scannerTenths" in f:
+            if not re.fullmatch(r"\d+", f["scannerTenths"]) or not 10 <= int(f["scannerTenths"]) <= 100:
+                return "'scannerTenths' must be 10-100"
+            nxt["scannerTenths"] = int(f["scannerTenths"])
+        if "scannerMotion" in f:
+            if f["scannerMotion"] not in ("bounce", "swing"):
+                return "'scannerMotion' must be bounce or swing"
+            nxt["scannerMotion"] = f["scannerMotion"]
+        if "scannerMusic" in f:
+            if f["scannerMusic"] not in ("1", "0", "true", "false"):
+                return "'scannerMusic' must be 1 or 0"
+            nxt["scannerMusic"] = f["scannerMusic"] in ("1", "true")
         if "spectrumColour" in f:
             if f["spectrumColour"] not in ("rainbow", "fixed"):
                 return "'spectrumColour' must be rainbow or fixed"

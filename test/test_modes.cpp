@@ -87,10 +87,11 @@ TEST(rainbow_whole_strip_one_colour_cycling) {
   CHECK(out[0] == (Rgb{255, 0, 0}));   // starts at red
   for (int i = 1; i < kN; ++i) CHECK(out[i] == out[0]);
 
-  m.render(s, nullptr, config::kRainbowCycleMillis / 3, out, kN);
+  const uint32_t cycle = config::kDefaultRainbowSeconds * 1000u;
+  m.render(s, nullptr, cycle / 3, out, kN);
   CHECK(out[0] == (Rgb{0, 255, 0}));   // a third of the way round: green
 
-  m.render(s, nullptr, config::kRainbowCycleMillis, out, kN);
+  m.render(s, nullptr, cycle, out, kN);
   CHECK(out[0] == (Rgb{255, 0, 0}));   // full cycle: back to red
 }
 
@@ -295,7 +296,9 @@ TEST(spectrum_colour_rainbow_cycle_or_fixed) {
   SpectrumRig rig(Mode::SpectrumSnappy);
   rig.s.spectrumColour = SpectrumColour::RainbowCycle;
   rig.step(&full, 30);   // the jump to full flashes white; let the flash fade
-  rig.t = config::kRainbowCycleMillis / 3 - kFrameMs;   // next frame lands on green
+  // The rainbow started at the first frame (t = 10 ms). The next step adds 10 ms, so
+  // it lands exactly a third of a cycle after that: green.
+  rig.t = config::kDefaultRainbowSeconds * 1000u / 3;
   rig.step(&held);
   CHECK(rig.out[0] == (Rgb{0, 255, 0}));
   for (int i = 1; i < kN; ++i) CHECK(rig.out[i] == rig.out[0]);   // whole strip one hue

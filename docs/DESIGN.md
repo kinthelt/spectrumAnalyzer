@@ -207,6 +207,26 @@ Attack, fall, hold and flash times are tuning constants in `src/config/`, set on
 
 ---
 
+### Added after installation (0.11.1)
+
+- **Larson scanner** (mode `scanner`): an eye about 5 LEDs wide sweeping end to end and back
+  in colour A, leaving a tail that fades over about 20 LEDs. Settings: sweep time 1-10 s
+  (end to end); movement Bounce (constant speed) or Swing (slows into each end, like a
+  pendulum); **follow the music**: brightness follows the music's loudness (the average
+  spectrum level, already scaled by the automatic gain; quick to rise, slower to fall), down
+  to a quarter of the set brightness in silence, while the eye keeps moving.
+- **Rainbow colour shift and speed** (Rainbow mode and the spectrum modes' rainbow colour,
+  one setting for both): **All at once** (the whole strip one colour, as before) or
+  **Sweep** (a quarter of the colour wheel along the strip, the colours travelling from the
+  bass end to the treble end); one trip round the wheel takes 5 s - 5 min (default 60 s).
+  Each mode keeps its own place on the wheel and advances it at the current speed, so moving
+  the speed slider never makes the colours jump.
+- Both are saved in presets. The settings format is now version 2; version 1 records (the
+  current settings and presets from earlier firmware) still load, with today's behaviour:
+  All at once, 60 s, and the scanner's defaults.
+
+---
+
 ## 6. Settings and presets
 
 - **Current settings:** mode, colour A, colour B, spectrum colour (rainbow cycle or fixed),

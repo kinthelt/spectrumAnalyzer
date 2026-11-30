@@ -5,6 +5,7 @@
 #include "GradientMode.h"
 #include "LightMode.h"
 #include "RainbowMode.h"
+#include "ScannerMode.h"
 #include "SolidMode.h"
 #include "SpectrumMode.h"
 #include "TwinkleMode.h"
@@ -25,6 +26,7 @@ class ModeManager {
   GradientMode gradient_;
   RainbowMode rainbow_;
   TwinkleMode twinkle_;
+  ScannerMode scanner_;
   SpectrumMode spectrumSnappy_{SpectrumMode::Style::Snappy};
   SpectrumMode spectrumSmooth_{SpectrumMode::Style::Smooth};
 

@@ -69,6 +69,7 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--accent); marg
 .colour-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
 #colour-card { display: flex; flex-direction: column; gap: 6px; }
 #colour-card h2 { margin-bottom: 4px; }
+.sub-controls { display: flex; flex-direction: column; gap: 6px; }
 input[type=color] { width: 64px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 10px;
                     background: none; cursor: pointer; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
@@ -160,7 +161,7 @@ footer.row { margin-top: 2px; }
   </section>
 
   <section class="card" aria-labelledby="h-colour" id="colour-card">
-    <h2 id="h-colour">Colour</h2>
+    <h2 id="h-colour">Colour and movement</h2>
     <div id="spectrum-colour" class="colour-row">
       <span>Spectrum colour</span>
       <div class="seg" role="radiogroup" aria-label="Spectrum colour">
@@ -173,6 +174,34 @@ footer.row { margin-top: 2px; }
     <label class="colour-row" id="colour-b-row"><span>Right end</span>
       <input type="color" id="colour-b"></label>
     <p class="note" id="colour-note" hidden>Rainbow slowly cycles through every colour.</p>
+
+    <div class="sub-controls" id="rainbow-controls" hidden>
+      <div class="colour-row">
+        <span>Colour shift</span>
+        <div class="seg" role="radiogroup" aria-label="Colour shift" id="rainbow-shift">
+          <button role="radio" data-rs="all" aria-checked="true">All at once</button>
+          <button role="radio" data-rs="sweep" aria-checked="false">Sweep</button>
+        </div>
+      </div>
+      <div class="slider-head"><label for="rainbow-speed">Colour speed</label><span class="value" id="rainbow-value"></span></div>
+      <input type="range" id="rainbow-speed" min="0" max="100" step="1" aria-describedby="rainbow-value">
+    </div>
+
+    <div class="sub-controls" id="scanner-controls" hidden>
+      <div class="slider-head"><label for="scanner-speed">Sweep speed</label><span class="value" id="scanner-value"></span></div>
+      <input type="range" id="scanner-speed" min="10" max="100" step="5" aria-describedby="scanner-value">
+      <div class="colour-row">
+        <span>Movement</span>
+        <div class="seg" role="radiogroup" aria-label="Movement" id="scanner-motion">
+          <button role="radio" data-sm="bounce" aria-checked="false">Bounce</button>
+          <button role="radio" data-sm="swing" aria-checked="true">Swing</button>
+        </div>
+      </div>
+      <div class="colour-row">
+        <span id="scanner-music-label">Follow the music</span>
+        <button class="power" id="scanner-music" role="switch" aria-checked="false" aria-labelledby="scanner-music-label"><span class="knob"></span></button>
+      </div>
+    </div>
   </section>
 
   <section class="card" aria-labelledby="h-presets">
@@ -336,6 +365,7 @@ const MODES = {
   "gradient":        ["Gradient", "Blend from end to end"],
   "rainbow":         ["Rainbow", "Slowly cycles colours"],
   "twinkle":         ["Twinkle", "Sparkling stars"],
+  "scanner":         ["Larson scanner", "An eye sweeping back and forth"],
 };
 const POLL_MS = 2000;       // how often to pick up changes made on other phones
 const LIVE_MS = 100;        // live controls send at most this often while dragging
@@ -404,9 +434,20 @@ function render(s) {
   $("colour-a-row").hidden = s.mode === "rainbow" || (spectrum && !fixed);
   $("colour-b-row").hidden = s.mode !== "gradient";
   $("colour-a-label").textContent = s.mode === "gradient" ? "Left end" : "Colour";
-  $("colour-note").hidden = !(s.mode === "rainbow" || (spectrum && !fixed));
-  $("colour-note").textContent = spectrum ? "The whole strip slowly cycles through every colour."
-                                          : "Rainbow slowly cycles through every colour.";
+  const rainbow = s.mode === "rainbow" || (spectrum && !fixed);
+  $("colour-note").hidden = !rainbow;
+  $("colour-note").textContent = s.rainbowShift === "sweep"
+    ? "A quarter of the rainbow along the strip, its colours moving from the bass end."
+    : "The whole strip moves through every colour together.";
+  $("rainbow-controls").hidden = !rainbow;
+  for (const b of $("rainbow-shift").children) b.setAttribute("aria-checked", String(b.dataset.rs === s.rainbowShift));
+  if (!touching) $("rainbow-speed").value = rainbowSlider(s.rainbowSeconds);
+  $("rainbow-value").textContent = cycleText(s.rainbowSeconds);
+  $("scanner-controls").hidden = s.mode !== "scanner";
+  if (!touching) $("scanner-speed").value = 110 - s.scannerTenths;
+  $("scanner-value").textContent = (s.scannerTenths / 10).toFixed(1) + " s per sweep";
+  for (const b of $("scanner-motion").children) b.setAttribute("aria-checked", String(b.dataset.sm === s.scannerMotion));
+  $("scanner-music").setAttribute("aria-checked", String(s.scannerMusic));
   if (!touching) { $("colour-a").value = s.colourA.toLowerCase(); $("colour-b").value = s.colourB.toLowerCase(); }
 
   renderPresets(s.presets);
@@ -638,6 +679,35 @@ $("brightness").addEventListener("input", (e) => {
 $("colour-a").addEventListener("input", (e) => sendColourA(e.target.value));
 $("colour-b").addEventListener("input", (e) => sendColourB(e.target.value));
 for (const b of document.querySelectorAll("[data-sc]")) b.onclick = () => call("/api/state", { spectrumColour: b.dataset.sc });
+
+// Rainbow speed: 5 s (right, fast) to 5 min (left, slow), on a log scale so every
+// part of the slider is useful. Scanner speed: right is faster, 1 s to 10 s per sweep.
+const RAINBOW_FAST = 5, RAINBOW_SLOW = 300;
+function rainbowSeconds(slider) {
+  return Math.round(RAINBOW_SLOW * Math.pow(RAINBOW_FAST / RAINBOW_SLOW, slider / 100));
+}
+function rainbowSlider(seconds) {
+  return Math.round(100 * Math.log(seconds / RAINBOW_SLOW) / Math.log(RAINBOW_FAST / RAINBOW_SLOW));
+}
+function cycleText(seconds) {
+  const m = Math.floor(seconds / 60), sec = seconds % 60;
+  return (m ? (sec ? `${m} min ${sec} s` : `${m} min`) : `${sec} s`) + " per cycle";
+}
+const sendRainbowSeconds = liveSender("rainbowSeconds");
+const sendScannerTenths = liveSender("scannerTenths");
+$("rainbow-speed").addEventListener("input", (e) => {
+  const seconds = rainbowSeconds(Number(e.target.value));
+  $("rainbow-value").textContent = cycleText(seconds);
+  sendRainbowSeconds(seconds);
+});
+$("scanner-speed").addEventListener("input", (e) => {
+  const tenths = 110 - Number(e.target.value);
+  $("scanner-value").textContent = (tenths / 10).toFixed(1) + " s per sweep";
+  sendScannerTenths(tenths);
+});
+for (const b of $("rainbow-shift").children) b.onclick = () => call("/api/state", { rainbowShift: b.dataset.rs });
+for (const b of $("scanner-motion").children) b.onclick = () => call("/api/state", { scannerMotion: b.dataset.sm });
+$("scanner-music").onclick = () => state && call("/api/state", { scannerMusic: state.scannerMusic ? 0 : 1 });
 
 // ---- Presets dialog -----------------------------------------------------------
 function openPreset(p) {

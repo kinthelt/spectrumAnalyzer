@@ -6,10 +6,29 @@
 namespace {
 
 const char* const kModeNames[kModeCount] = {
-    "spectrum-snappy", "spectrum-smooth", "solid", "gradient", "rainbow", "twinkle",
+    "spectrum-snappy", "spectrum-smooth", "solid", "gradient", "rainbow", "twinkle", "scanner",
 };
 
 const char* const kSpectrumColourNames[kSpectrumColourCount] = {"rainbow", "fixed"};
+const char* const kRainbowShiftNames[kRainbowShiftCount] = {"all", "sweep"};
+const char* const kScannerMotionNames[kScannerMotionCount] = {"bounce", "swing"};
+
+// Name lookups for the small enums above.
+template <typename E, size_t N>
+const char* nameOf(E value, const char* const (&names)[N]) {
+  const size_t i = static_cast<size_t>(value);
+  return i < N ? names[i] : "unknown";
+}
+template <typename E, size_t N>
+bool fromName(const char* name, const char* const (&names)[N], E* out) {
+  for (size_t i = 0; i < N; ++i) {
+    if (std::strcmp(name, names[i]) == 0) {
+      *out = static_cast<E>(i);
+      return true;
+    }
+  }
+  return false;
+}
 
 int hexDigit(char c) {
   if (c >= '0' && c <= '9') return c - '0';
@@ -67,3 +86,8 @@ bool parseHexColour(const char* text, Rgb* out) {
 void formatHexColour(const Rgb& c, char* buf) {
   std::snprintf(buf, 7, "%02X%02X%02X", c.r, c.g, c.b);
 }
+
+const char* rainbowShiftName(RainbowShift r) { return nameOf(r, kRainbowShiftNames); }
+bool rainbowShiftFromName(const char* name, RainbowShift* out) { return fromName(name, kRainbowShiftNames, out); }
+const char* scannerMotionName(ScannerMotion m) { return nameOf(m, kScannerMotionNames); }
+bool scannerMotionFromName(const char* name, ScannerMotion* out) { return fromName(name, kScannerMotionNames, out); }

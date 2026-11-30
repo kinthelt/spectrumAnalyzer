@@ -89,6 +89,11 @@ std::string stateJson(const SettingsManager& settings, const DeviceStatus& statu
   j.key("colourA").value(hex(s.colourA));
   j.key("colourB").value(hex(s.colourB));
   j.key("spectrumColour").value(spectrumColourName(s.spectrumColour));
+  j.key("rainbowShift").value(rainbowShiftName(s.rainbowShift));
+  j.key("rainbowSeconds").value(static_cast<int>(s.rainbowSeconds));
+  j.key("scannerTenths").value(static_cast<int>(s.scannerTenths));
+  j.key("scannerMotion").value(scannerMotionName(s.scannerMotion));
+  j.key("scannerMusic").value(s.scannerFollowsMusic);
 
   j.key("modes").beginArray();
   for (uint8_t m = 0; m < kModeCount; ++m) j.value(modeName(static_cast<Mode>(m)));
@@ -185,6 +190,31 @@ std::string applyState(const FormArgs& args, SettingsManager& settings, uint32_t
   }
   if (const char* v = args.get("colourB")) {
     if (!parseHexColour(v, &next.colourB)) return "'colourB' must be #RRGGBB";
+  }
+  if (const char* v = args.get("rainbowShift")) {
+    if (!rainbowShiftFromName(v, &next.rainbowShift)) return "'rainbowShift' must be all or sweep";
+  }
+  if (const char* v = args.get("rainbowSeconds")) {
+    int n = 0;
+    if (!parseInt(v, config::kMinRainbowSeconds, config::kMaxRainbowSeconds, &n)) {
+      return "'rainbowSeconds' must be " + std::to_string(config::kMinRainbowSeconds) + "-" +
+             std::to_string(config::kMaxRainbowSeconds);
+    }
+    next.rainbowSeconds = static_cast<uint16_t>(n);
+  }
+  if (const char* v = args.get("scannerTenths")) {
+    int n = 0;
+    if (!parseInt(v, config::kMinScannerTenths, config::kMaxScannerTenths, &n)) {
+      return "'scannerTenths' must be " + std::to_string(config::kMinScannerTenths) + "-" +
+             std::to_string(config::kMaxScannerTenths);
+    }
+    next.scannerTenths = static_cast<uint8_t>(n);
+  }
+  if (const char* v = args.get("scannerMotion")) {
+    if (!scannerMotionFromName(v, &next.scannerMotion)) return "'scannerMotion' must be bounce or swing";
+  }
+  if (const char* v = args.get("scannerMusic")) {
+    if (!parseBool(v, &next.scannerFollowsMusic)) return "'scannerMusic' must be 1 or 0";
   }
   if (const char* v = args.get("spectrumColour")) {
     if (!spectrumColourFromName(v, &next.spectrumColour))

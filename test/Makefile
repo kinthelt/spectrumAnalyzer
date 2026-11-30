@@ -15,6 +15,7 @@ FIRMWARE_SOURCES := \
 	$(SRC_DIR)/modes/ModeManager.cpp \
 	$(SRC_DIR)/modes/TwinkleMode.cpp \
 	$(SRC_DIR)/modes/SpectrumMode.cpp \
+	$(SRC_DIR)/modes/ScannerMode.cpp \
 	$(SRC_DIR)/audio/FilterBank.cpp \
 	$(SRC_DIR)/audio/LevelTracker.cpp \
 	$(SRC_DIR)/net/WifiStateMachine.cpp \
@@ -32,7 +33,7 @@ FIRMWARE_SOURCES := \
 	$(SRC_DIR)/util/StartupLog.cpp \
 	$(SRC_DIR)/util/PowerDips.cpp
 
-TEST_SOURCES := test_main.cpp test_settings.cpp test_modes.cpp test_audio.cpp test_net.cpp test_web.cpp test_update.cpp test_home.cpp test_strip.cpp test_startup.cpp test_power.cpp
+TEST_SOURCES := test_main.cpp test_settings.cpp test_modes.cpp test_audio.cpp test_net.cpp test_web.cpp test_update.cpp test_home.cpp test_strip.cpp test_startup.cpp test_power.cpp test_scanner.cpp
 
 BUILD := build
 BIN := $(BUILD)/run_tests

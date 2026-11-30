@@ -15,7 +15,7 @@ Build step 10 of 10: installation. On first start the board opens a
 **Spectrum-Setup** network for entering your Wi-Fi details; after that the web page is at
 **http://spectrum.local** (or the board's IP address, shown under Share on the page), and new
 firmware can be installed from its Settings page or with `tools/build.sh ota`. Pairing with
-Apple Home or Google Home is on the same Settings page. Modes: Spectrum Snappy, Spectrum Smooth, Solid, Gradient, Rainbow, Twinkle;
+Apple Home or Google Home is on the same Settings page. Modes: Spectrum Snappy, Spectrum Smooth, Solid, Gradient, Rainbow (all at once or sweeping, 5 s to 5 min per trip round the colours), Twinkle, Scanner (Larson scanner: Bounce or Swing, 1-10 s per sweep, optionally following the music);
 settings and 8 presets saved to flash; Serial Monitor commands (type `help`).
 
 ### Strip length and bass end

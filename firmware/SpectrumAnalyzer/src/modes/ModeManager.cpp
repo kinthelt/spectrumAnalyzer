@@ -6,6 +6,7 @@ LightMode& ModeManager::modeFor(Mode mode) {
     case Mode::Gradient: return gradient_;
     case Mode::Rainbow: return rainbow_;
     case Mode::Twinkle: return twinkle_;
+    case Mode::Scanner: return scanner_;
     case Mode::SpectrumSnappy: return spectrumSnappy_;
     case Mode::SpectrumSmooth:
     default: return spectrumSmooth_;
