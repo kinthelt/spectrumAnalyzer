@@ -477,6 +477,7 @@ function renderStatus(s) {
   fact(dl, "Running for", duration(st.uptime));
   fact(dl, "Memory", `${Math.round(st.memory.free / 1024)} KB free (lowest ${Math.round(st.memory.lowest / 1024)} KB)`);
   fact(dl, "Firmware", st.version);
+  if (st.startupProblem) fact(dl, "Last start-up", `Didn't finish: firmware ${st.startupProblem}`);
   const u = st.update, note = $("fw-note");
   note.textContent = u.onTrial ? "Just updated: the new firmware stays once it has been on Wi-Fi for 30 seconds." :
       u.lastUndone ? "The last update was undone: it didn't stay on Wi-Fi, so the previous firmware came back." : "";

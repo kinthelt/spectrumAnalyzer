@@ -16,6 +16,7 @@
 // See docs/DESIGN.md for the full design and build order.
 
 #include <Arduino.h>
+#include <esp_task_wdt.h>
 #include <WiFi.h>
 
 #include "src/audio/AudioInput.h"
@@ -33,6 +34,7 @@
 #include "src/update/FirmwareUpdate.h"
 #include "src/util/Log.h"
 #include "src/util/Shared.h"
+#include "src/util/StartupLog.h"
 #include "src/util/SystemInfo.h"
 #include "src/web/WebUi.h"
 
@@ -46,6 +48,7 @@
 static NvsSettingsStore store;
 static SettingsManager settings(store);
 static StripSetupManager strip(store);
+static StartupLog startupLog(store);
 static Shared<LightSettings> sharedSettings;
 static uint32_t publishedRevision = 0;
 static AudioInput audio;
@@ -129,6 +132,7 @@ static DeviceStatus deviceStatus() {
   st.homeManualCode = home.manualCode;
   st.homeQrPayload = home.qrPayload;
 
+  st.startupProblem = startupLog.previousProblem();
   st.stripChosen = strip.chosen();
   st.stripRunning = strip.running();
   st.heapFree = ESP.getFreeHeap();
@@ -162,14 +166,27 @@ static DeviceStatus deviceStatus() {
   return st;
 }
 
+// Restarts the board if setup() or one pass of loop() hangs (kLoopWatchdogMillis).
+static void startLoopWatchdog() {
+  const esp_task_wdt_config_t cfg = {config::kLoopWatchdogMillis, 1u << 0, true};   // core 0's idle task stays watched
+  esp_task_wdt_reconfigure(&cfg);
+  esp_task_wdt_add(nullptr);   // this task: setup(), then loop()
+}
+
 void setup() {
+  startLoopWatchdog();
   Serial.begin(config::kSerialBaud);
   delay(500);   // give the USB serial port a moment so the first lines aren't lost
 
   logBootInfo();
   logMemory("start");
   store.begin();
+  startupLog.begin(config::kFirmwareVersion);
+  if (!startupLog.previousProblem().empty()) {
+    LOG_WARN("boot", "the previous start-up didn't finish: %s", startupLog.previousProblem().c_str());
+  }
   settings.begin();
+  startupLog.mark("settings loaded");
   publishSettings();
   firmwareUpdate.begin(millis());
   firmwareUpdate.setBeforeRestart([] { settings.flush(); });
@@ -180,6 +197,7 @@ void setup() {
   ledTask.setMirrored(strip.running().bassOnRight);
   // The audio and LEDs start from loop(), after Matter's start-up (see startLightsWhenReady).
 
+  startupLog.mark("Wi-Fi starting");
   const bool forceSetup = powerCycles.begin(resetWasPowerUp());
   connectivity.setWebService(&webUi);
   connectivity.begin(forceSetup);
@@ -187,9 +205,34 @@ void setup() {
 
   console.printStatus();
   LOG_INFO("boot", "type 'help' in Serial Monitor for commands");
+  startupLog.mark("setup done");
+}
+
+// Records the start-up's later stages (StartupLog), each once.
+static void markStartupStages() {
+  static bool loopMarked = false, matterStartingMarked = false, matterMarked = false, lightsMarked = false;
+  if (!loopMarked) {
+    loopMarked = true;
+    startupLog.mark("loop running");
+  }
+  if (!matterStartingMarked && !smartHome.started() && !smartHome.status().paused && connectivity.connected()) {
+    matterStartingMarked = true;
+    startupLog.mark("Matter starting");   // smartHome.loop() starts it next
+  }
+  if (!matterMarked && smartHome.started()) {
+    matterMarked = true;
+    startupLog.mark("Matter started");
+  }
+  if (!lightsMarked && lightsStarted) {
+    lightsMarked = true;
+    startupLog.mark("lights started");
+  }
+  if (millis() >= config::kStartupDoneMillis) startupLog.finish();
 }
 
 void loop() {
+  esp_task_wdt_reset();   // the loop watchdog (startLoopWatchdog)
+  markStartupStages();
   console.poll();
   settings.tick(millis());
   publishSettings();

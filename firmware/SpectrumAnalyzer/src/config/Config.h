@@ -6,7 +6,7 @@
 namespace config {
 
 // ---- Firmware ----------------------------------------------------------------
-constexpr const char* kFirmwareVersion = "0.10.3";
+constexpr const char* kFirmwareVersion = "0.10.4";
 constexpr uint32_t kSerialBaud = 115200;
 
 // ---- LED strip: Adafruit 1376, 5 m x 30 LED/m --------------------------------
@@ -134,6 +134,16 @@ constexpr uint32_t kMatterStableMillis = 60u * 1000;
 // (no Wi-Fi yet), the lights start anyway.
 constexpr uint32_t kMatterSettleMillis = 10u * 1000;
 constexpr uint32_t kLightsStartLatestMillis = 15u * 1000;
+
+// ---- Main-loop watchdog -------------------------------------------------------
+// If setup() or one pass of loop() takes longer than this, the board restarts. New
+// firmware on trial then rolls back to the previous one by itself (in 0.12.0 a hang
+// at start-up left the lights unreachable until the power was switched off and on).
+// Long enough for the slowest normal pause: the web server waits up to 5 s for a slow
+// phone, and a firmware upload feeds it as each piece arrives.
+constexpr uint32_t kLoopWatchdogMillis = 30u * 1000;
+// A start-up counts as finished (StartupLog) once the loop has run this long.
+constexpr uint32_t kStartupDoneMillis = 60u * 1000;
 
 // ---- LED task -----------------------------------------------------------------
 // Core 1, above the Arduino loop (priority 1), so network work never delays frames.

@@ -66,6 +66,7 @@ class Lights:
         self.running_leds = getattr(self, "running_leds", 150)
         self.pairing_until = time.time() + 900   # unpaired at start: pairing open
         self.home_paused = False
+        self.startup_problem = ""
         self.requests = []
 
     def state(self):
@@ -85,6 +86,7 @@ class Lights:
                 "audio": {"ok": True, "silent": False, "learningNoise": time.time() < self.learning_until,
                           "loadPercent": round(43 * self.running_leds / 150)},
                 "memory": {"free": 76000, "lowest": 70000},
+                "startupProblem": self.startup_problem,
                 "update": {"maxBytes": UPDATE_MAX_BYTES, "onTrial": False, "lastUndone": False},
                 "smartHome": self.smart_home(),
             },
@@ -284,7 +286,11 @@ class Handler(BaseHTTPRequestHandler):
                                                keep_blank_values=True).items()}
         with LIGHTS.lock:
             LIGHTS.requests.append({"method": "POST", "path": path, "fields": fields, "t": time.time()})
-            if path == "/__home-paused":   # test hook: the crash guard paused Home
+            if path == "/__startup-problem":   # test hook: the previous start-up didn't finish
+                LIGHTS.startup_problem = fields.get("text", "")
+                LIGHTS.revision += 1
+                err = ""
+            elif path == "/__home-paused":   # test hook: the crash guard paused Home
                 LIGHTS.home_paused = True
                 LIGHTS.revision += 1
                 err = ""

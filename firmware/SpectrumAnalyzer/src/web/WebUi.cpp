@@ -1,5 +1,7 @@
 #include "WebUi.h"
 
+#include <esp_task_wdt.h>
+
 #include <map>
 #include <string>
 
@@ -177,6 +179,7 @@ void WebUi::handleUploadChunk() {
       uploadRefusal_ = update_.uploadStart(static_cast<size_t>(server_.clientContentLength()), millis());
       break;
     case UPLOAD_FILE_WRITE:
+      esp_task_wdt_reset();   // a whole upload happens inside one pass of loop()
       if (!uploadRefusedBusy_) update_.uploadData(up.buf, up.currentSize, millis());
       break;
     case UPLOAD_FILE_END:

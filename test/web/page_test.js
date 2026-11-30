@@ -221,6 +221,11 @@ async function openPage(browser, phone, scheme = "light") {
     await check("settings: status facts, and risky actions need confirming", async () => {
       await page.click("#settings-btn");
       await page.waitForSelector("#settings-view:not([hidden])");
+      assert.ok(!(await page.textContent("#facts")).includes("Last start-up"), "nothing to report normally");
+      await fetch(`${BASE}/__startup-problem`, { method: "POST", body: new URLSearchParams({ text: "0.12.0 stopped at Matter starting" }) });
+      await page.waitForFunction(() => document.querySelector("#facts").textContent.includes("Didn't finish: firmware 0.12.0 stopped at Matter starting"),
+                                 null, { timeout: 4000 });
+      await fetch(`${BASE}/__startup-problem`, { method: "POST", body: new URLSearchParams({ text: "" }) });
       const facts = await page.textContent("#facts");
       assert.ok(facts.includes("Home Wi-Fi") && facts.includes("strong signal") && facts.includes("43%"), facts);
       const t0 = Date.now() / 1000;

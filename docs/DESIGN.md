@@ -336,6 +336,16 @@ Spike findings that shaped the code:
   when installed, then the board restarts
   into the saved mode and settings (saved first). Red flashes if refused; the old firmware
   carries on.
+- **Main-loop watchdog and start-up log** (0.10.4): 0.12.0 hung during start-up after an
+  update, before the main loop ran. The 5-minute fallback runs in that loop, so it never
+  fired, and the lights stayed unreachable until the power was switched off and on (which
+  made the bootloader roll back). Now `setup()` and every pass of `loop()` are watched by
+  the task watchdog (30 s, long enough for a slow phone's request; a firmware upload feeds
+  it as each piece arrives): a hang restarts the board, and a firmware on trial then rolls
+  back by itself. Each start-up also records the stage it has reached in flash (`boot`
+  key, `StartupLog`); if a start-up never finishes, the next one, even on the previous
+  firmware, shows "Last start-up: didn't finish: firmware X stopped at <stage>" on the
+  Settings page.
 - **Going back automatically** (`BootValidator`, unit-tested): the esp32 3.3.x board package
   is built with the bootloader's app rollback on (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
   The sketch overrides the core's `verifyRollbackLater()` hook (it must be `extern "C"`; a

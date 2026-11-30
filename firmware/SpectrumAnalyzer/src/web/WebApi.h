@@ -55,6 +55,7 @@ struct DeviceStatus {
   // Memory: internal RAM free now, and the lowest it has been since start-up.
   uint32_t heapFree = 0;
   uint32_t heapLowest = 0;
+  std::string startupProblem;            // the previous start-up didn't finish (StartupLog)
 };
 
 namespace web_api {

@@ -141,6 +141,7 @@ std::string stateJson(const SettingsManager& settings, const DeviceStatus& statu
   j.key("onTrial").value(status.updateOnTrial);
   j.key("lastUndone").value(status.updateLastUndone);
   j.endObject();
+  j.key("startupProblem").value(status.startupProblem);
   j.key("memory").beginObject();
   j.key("free").value(status.heapFree);
   j.key("lowest").value(status.heapLowest);
