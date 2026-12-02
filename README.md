@@ -39,6 +39,11 @@ ever dips enough to restart the board, **Settings → Status** shows a **Power d
 how many so far. Switching off and on very quickly at the plug can count as one too; dips
 without that mean the supply or its wiring is struggling.
 
+For now (0.10.6) the strip's current limit is 4.5 A instead of 5 A, because the power feed
+is a single 6 m pair of 16 AWG. Full white then tops out at about 70% of the slider; other
+colours are rarely affected. It goes back to 5 A (`kPowerLimitMilliamps` in `Config.h`)
+once a second pair runs in parallel.
+
 ## Building from the command line
 
 `tools/build.sh` wraps [arduino-cli](https://arduino.github.io/arduino-cli/) with the board

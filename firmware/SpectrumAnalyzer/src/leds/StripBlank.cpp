@@ -14,12 +14,16 @@ constexpr uint32_t kZeroLowTicks = 9;
 // Low for 500 us before and after: the strip treats >280 us low as "frame over".
 constexpr uint32_t kLatchTicks = 5000;
 constexpr uint32_t kTimeoutMillis = 100;   // 150 LEDs take about 5 ms
+// A few LEDs' worth of zeros more than the strip has: an LED only takes new data
+// once it has all 24 bits, so a frame even a bit short left the last LED lit
+// (seen twice in 0.10.5). Bits beyond the last LED fall off the end.
+constexpr int kExtraLeds = 8;
 }  // namespace
 
 bool blankStrip(int pin, int ledCount) {
-  const size_t bits = static_cast<size_t>(ledCount) * 24;
+  const size_t bits = static_cast<size_t>(ledCount + kExtraLeds) * 24;
   const size_t symbols = bits + 2;   // latch, the bits, latch
-  // About 14 KB for 150 LEDs, freed straight away; internal RAM is plentiful this early.
+  // About 15 KB for 150 LEDs, freed straight away; internal RAM is plentiful this early.
   auto* data = static_cast<rmt_data_t*>(
       heap_caps_malloc(symbols * sizeof(rmt_data_t), MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
   if (data == nullptr) {
@@ -40,7 +44,9 @@ bool blankStrip(int pin, int ledCount) {
   for (size_t i = 1; i <= bits; ++i) data[i] = zero;
   data[symbols - 1] = latch;
 
-  bool ok = rmtInit(pin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_1, kTickHz);
+  // 4 memory blocks (192 symbols, all of the S3's TX memory; free this early)
+  // instead of 1: a deeper buffer, so the refill interrupt can't fall behind.
+  bool ok = rmtInit(pin, RMT_TX_MODE, RMT_MEM_NUM_BLOCKS_4, kTickHz);
   if (ok) {
     ok = rmtWrite(pin, data, symbols, kTimeoutMillis);
     rmtDeinit(pin);   // FastLED takes the pin when the lights start

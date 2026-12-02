@@ -6,7 +6,7 @@
 namespace config {
 
 // ---- Firmware ----------------------------------------------------------------
-constexpr const char* kFirmwareVersion = "0.10.5";
+constexpr const char* kFirmwareVersion = "0.10.6";
 constexpr uint32_t kSerialBaud = 115200;
 
 // ---- LED strip: Adafruit 1376, 5 m x 30 LED/m --------------------------------
@@ -157,11 +157,14 @@ constexpr int kAudioTaskPriority = 5;
 constexpr uint32_t kAudioTaskStackBytes = 5120;   // bench: never more than ~2.2 KB used
 
 // ---- Power -------------------------------------------------------------------
-// FastLED scales brightness down whenever a frame would draw more than this.
-// Installed with 14 AWG feeds at both ends: 5000 mA, leaving 1 A of the Mean Well
-// GST60A05's 6 A for the board. (It was 2000 mA on the bench's thin jumper wires.)
+// FastLED scales brightness down whenever a frame would draw more than this (by
+// its own estimate; full white at 100% is ~6.5 A, so white is capped at about
+// 70% brightness). TEMPORARY 4500 mA: the supply feed is one 6 m pair of 16 AWG
+// for now, and full white at 5000 mA dipped the ESP32's supply enough to reset
+// it. Back to 5000 mA (1 A of the Mean Well GST60A05's 6 A left for the board)
+// once the second pair is in parallel and the full-power test passes.
 constexpr uint8_t kSupplyVolts = 5;
-constexpr uint32_t kPowerLimitMilliamps = 5000;
+constexpr uint32_t kPowerLimitMilliamps = 4500;
 // Soft start (leds/SoftStart.h): the strip fades up over this long when the lights
 // start and when they are switched on. A bright strip switching on in one frame
 // dipped the supply enough to reset the ESP32.

@@ -108,7 +108,8 @@ Only 5 V goes up into the ceiling. The power supply stays at the outlet, switche
 
 ## 6. Full-power test
 
-The firmware limits the strip to **5 A**, leaving 1 A of the 6 A supply for the ESP32.
+The firmware limits the strip to **5 A**, leaving 1 A of the 6 A supply for the ESP32 (4.5 A in
+0.10.6, until the second supply pair is in: see DESIGN.md, "Power dips at start-up").
 
 - [ ] Mode **Solid**, colour **white**, brightness up in a few steps to full.
 - [ ] At full brightness, measure +5 V at the **right end** of the strip and at the **ESP32's

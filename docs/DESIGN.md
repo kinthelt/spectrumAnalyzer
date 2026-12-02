@@ -421,6 +421,12 @@ Spike findings that shaped the code:
     A very quick off/on at the plug can also count as one.
   A 1000 µF capacitor across the ESP32's 5V and GND pins would keep the dip off the board
   itself; it isn't fitted yet.
+  The cause turned out to be the supply feed: 50 ft (15 m) of 16 AWG speaker wire coiled
+  between the supply and the Wagos, losing over 1 V at 3 A; the board reset at 32% white
+  even while running. Shortened to one 6 m pair, 90% was stable but full white at the 5 A
+  limit was not, so the limit is 4.5 A until a second 6 m pair runs in parallel (0.10.6).
+  0.10.6 also sends the all-dark frame 8 LEDs longer and with a deeper RMT buffer: twice,
+  after a dip, the last LED stayed lit, which means the frame arrived a few bits short.
 - **Memory:** Matter's encryption needs internal RAM. The stats line and Settings show free
   internal RAM and the lowest it has been since start-up; the start-up log has `memory:`
   lines at each stage (start, LEDs and audio started, before Matter, Matter started, Matter
@@ -455,5 +461,5 @@ Each step ends with something testable on the bench.
 | Matter + WiFiManager on the same Wi-Fi radio | Tested in the spike: works (setup page first, then Matter pairs over Wi-Fi). |
 | Flash: Matter build size with two OTA slots in 8 MB | "Matter 8MB with spiffs" scheme: two 3.25 MB app slots. |
 | Filter-bank CPU load on the S3 | Measured: 43% of core 0. With Wi-Fi and Matter running, a stand-in kept ~12 ms timing (one 55 ms stall while pairing; mic buffer doubled). |
-| Current limit | 5 A (step 10), with 14 AWG feeds at both ends; the supply gives 6 A. It was 2 A on the bench's jumper wires. |
+| Current limit | 4.5 A for now (0.10.6): the supply feed is one 6 m pair of 16 AWG, and 5 A of white reset the ESP32. Back to 5 A once a second pair is in parallel. The supply gives 6 A. It was 2 A on the bench's jumper wires. |
 | `E cache: esp_cache_msync(113): invalid addr or null pointer` logged once at boot during FastLED start-up (core 3.3.11, FastLED 3.10.10), with or without PSRAM | No visible effect so far. Re-check in step 4 when audio DMA runs alongside the LED driver. |
