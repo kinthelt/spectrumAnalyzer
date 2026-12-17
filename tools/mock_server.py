@@ -65,6 +65,7 @@ class Lights:
         # Kept by "Reset settings" (which re-runs __init__), as in the firmware.
         self.strip = getattr(self, "strip", None) or dict(ledCount=150, bassEnd="left")
         self.running_leds = getattr(self, "running_leds", 150)
+        self.colour = getattr(self, "colour", None) or dict(red=100, green=100, blue=100)
         self.pairing_until = time.time() + 900   # unpaired at start: pairing open
         self.home_paused = False
         self.startup_problem = ""
@@ -81,6 +82,7 @@ class Lights:
         return {
             "revision": self.revision, **self.s, "modes": MODES, "presets": presets,
             "strip": {**self.strip, "runningLedCount": self.running_leds, "minLeds": 1, "maxLeds": 150},
+            "colourCorrection": {**self.colour, "min": 20, "max": 100},
             "status": {
                 "version": self.version, "uptime": int(time.time() - self.started),
                 "wifi": {"connected": True, "ssid": "Home Wi-Fi", "rssi": -58, "ip": "192.168.3.234",
@@ -210,6 +212,18 @@ class Lights:
             self.started = self.down_until
         return ""
 
+    def apply_colour(self, f):
+        """Same rules as web_api::applyColourCorrection (firmware)."""
+        nxt = dict(self.colour)
+        for ch in ("red", "green", "blue"):
+            if ch in f:
+                if not re.fullmatch(r"\d{1,3}", f[ch]) or not 20 <= int(f[ch]) <= 100:
+                    return f"'{ch}' must be 20-100"
+                nxt[ch] = int(f[ch])
+        self.colour = nxt
+        self.revision += 1
+        return ""
+
     def smart_home(self):
         open_ = time.time() < self.pairing_until
         if self.home_paused:
@@ -331,6 +345,8 @@ class Handler(BaseHTTPRequestHandler):
                 err = LIGHTS.apply_state(fields)
             elif path == "/api/strip":
                 err = LIGHTS.apply_strip(fields)
+            elif path == "/api/colour":
+                err = LIGHTS.apply_colour(fields)
             elif path.startswith("/api/preset/"):
                 err = LIGHTS.preset(path.rsplit("/", 1)[1], fields)
             elif path.startswith("/api/action/"):

@@ -244,6 +244,22 @@ footer.row { margin-top: 2px; }
     </div>
   </section>
 
+  <section class="card" aria-labelledby="h-colourfix">
+    <h2 id="h-colourfix">Colour correction</h2>
+    <div class="action">
+      <p>Turns red, green or blue down to suit the room: light bouncing off a coloured wall is
+         tinted by it. Against a blue-green wall, lowering green (and perhaps blue) makes reds
+         last longer in the rainbow. Applies at once to every mode; the colours you pick stay as they are.</p>
+      <div class="slider-head"><label for="cc-red">Red</label><span class="value" id="cc-red-value"></span></div>
+      <input type="range" id="cc-red" min="20" max="100" step="1" aria-describedby="cc-red-value">
+      <div class="slider-head"><label for="cc-green">Green</label><span class="value" id="cc-green-value"></span></div>
+      <input type="range" id="cc-green" min="20" max="100" step="1" aria-describedby="cc-green-value">
+      <div class="slider-head"><label for="cc-blue">Blue</label><span class="value" id="cc-blue-value"></span></div>
+      <input type="range" id="cc-blue" min="20" max="100" step="1" aria-describedby="cc-blue-value">
+      <button class="btn" id="cc-reset">Back to 100%</button>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="h-home">
     <h2 id="h-home">Apple Home &amp; Google Home</h2>
     <div class="action">
@@ -292,7 +308,7 @@ footer.row { margin-top: 2px; }
     </div>
     <div class="action">
       <b>Reset settings</b>
-      <p>Mode, colours, brightness and all presets go back to the defaults. Wi-Fi and the strip setup are kept.</p>
+      <p>Mode, colours, brightness and all presets go back to the defaults. Wi-Fi, the strip setup and colour correction are kept.</p>
       <button class="btn danger" id="reset-btn">Reset settings…</button>
     </div>
   </section>
@@ -355,6 +371,7 @@ footer.row { margin-top: 2px; }
 //   POST /api/update                 a firmware file (multipart, field "firmware")
 //   POST /api/action/home-pair | home-unpair | home-resume   Apple Home / Google Home
 //   POST /api/strip                  ledCount, bassEnd (left|right)
+//   POST /api/colour                 red, green, blue (colour correction, percent)
 // Every POST answers with the new state (or {"error": "..."}).
 // ---------------------------------------------------------------------------
 
@@ -400,7 +417,7 @@ async function call(path, params) {
 }
 
 // Live controls: send the newest value at most every LIVE_MS, one request at a time.
-function liveSender(field) {
+function liveSender(field, path = "/api/state") {
   let pending = null, busy = false, last = 0, timer = null;
   async function flush() {
     timer = null;
@@ -408,7 +425,7 @@ function liveSender(field) {
     const wait = LIVE_MS - (Date.now() - last);
     if (wait > 0) { timer = setTimeout(flush, wait); return; }
     const value = pending; pending = null; busy = true; last = Date.now();
-    await call("/api/state", { [field]: value });
+    await call(path, { [field]: value });
     busy = false;
     if (pending !== null) flush();
   }
@@ -529,7 +546,36 @@ function renderStatus(s) {
   note.hidden = !note.textContent;
   renderSmartHome(st.smartHome);
   renderStrip(s.strip);
+  renderColourCorrection(s.colourCorrection);
 }
+
+// ---- Colour correction ------------------------------------------------------------------------
+const CC = ["red", "green", "blue"];
+
+function renderColourCorrection(cc) {
+  if (!cc) return;
+  const touching = Date.now() - lastTouch < QUIET_MS;   // don't move a slider being dragged
+  for (const ch of CC) {
+    const slider = $(`cc-${ch}`);
+    slider.min = cc.min; slider.max = cc.max;
+    if (!touching) slider.value = cc[ch];
+    $(`cc-${ch}-value`).textContent = `${slider.value}%`;
+  }
+  $("cc-reset").disabled = CC.every((ch) => cc[ch] === cc.max);
+}
+
+for (const ch of CC) {
+  const send = liveSender(ch, "/api/colour");
+  $(`cc-${ch}`).addEventListener("input", (e) => {
+    $(`cc-${ch}-value`).textContent = `${e.target.value}%`;
+    $("cc-reset").disabled = false;
+    send(e.target.value);
+  });
+}
+$("cc-reset").onclick = () => {
+  lastTouch = 0;   // show the reply's values even straight after dragging
+  call("/api/colour", { red: 100, green: 100, blue: 100 });
+};
 
 // ---- Strip setup ------------------------------------------------------------------------------
 let stripEdited = false;     // the box holds the user's unsaved typing: don't overwrite it
@@ -760,7 +806,7 @@ $("forget-btn").onclick = () => confirmThen("Forget Wi-Fi?",
   "The lights leave this network and open “Spectrum-Setup”. Join that network on a phone to enter new Wi-Fi details. This page will stop working.",
   "Forget Wi-Fi", () => call("/api/action/forget-wifi", {}).then((d) => d && toast("Forgetting Wi-Fi…")));
 $("reset-btn").onclick = () => confirmThen("Reset settings?",
-  "Mode, colours, brightness and all presets go back to the defaults. Wi-Fi and the strip setup are kept.",
+  "Mode, colours, brightness and all presets go back to the defaults. Wi-Fi, the strip setup and colour correction are kept.",
   "Reset", () => call("/api/action/reset-settings", {}).then((d) => d && toast("Settings reset")));
 
 // ---- Firmware update -----------------------------------------------------------------------

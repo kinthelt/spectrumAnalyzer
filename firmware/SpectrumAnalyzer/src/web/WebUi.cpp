@@ -80,6 +80,7 @@ void WebUi::addRoutes() {
     server_.on(path.c_str(), HTTP_POST, [this, action]() { handleAction(action); });
   }
   server_.on("/api/strip", HTTP_POST, [this]() { handleStrip(); });
+  server_.on("/api/colour", HTTP_POST, [this]() { handleColour(); });
   server_.on("/api/update", HTTP_POST, [this]() { handleUploadDone(); },
              [this]() { handleUploadChunk(); });
   server_.onNotFound([this]() { sendError(404, "not found"); });
@@ -132,6 +133,13 @@ void WebUi::handleStrip() {
     restartPending_ = true;   // after this reply has gone out (see loop)
     restartRequestedMillis_ = millis();
   }
+  sendState();
+}
+
+void WebUi::handleColour() {
+  const std::string err = web_api::applyColourCorrection(ServerArgs(server_), colour_, millis());
+  if (!err.empty()) return sendError(400, err);
+  if (hooks_.colourChanged) hooks_.colourChanged();
   sendState();
 }
 

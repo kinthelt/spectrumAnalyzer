@@ -3,8 +3,7 @@
 //   All at once  the whole strip one colour, moving round the colour wheel
 //   Sweep        kRainbowSweepSpan of the wheel spread along the strip, the colours
 //                travelling from the bass end to the treble end
-// One trip round the wheel takes settings.rainbowSeconds. Colours come from
-// rainbowRgb, which spaces them so each is seen for about as long as the others.
+// One trip round the wheel takes settings.rainbowSeconds.
 #pragma once
 
 #include <cmath>
@@ -46,7 +45,7 @@ inline Rgb rainbowColour(RainbowShift shift, float phase, int i, int count) {
     hue -= config::kRainbowSweepSpan * static_cast<float>(i) / static_cast<float>(count - 1);
     hue -= std::floor(hue);
   }
-  return rainbowRgb(hue);
+  return hueToRgb(hue);
 }
 
 class RainbowMode : public LightMode {

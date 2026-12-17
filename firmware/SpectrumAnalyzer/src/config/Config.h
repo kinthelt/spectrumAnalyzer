@@ -6,7 +6,7 @@
 namespace config {
 
 // ---- Firmware ----------------------------------------------------------------
-constexpr const char* kFirmwareVersion = "0.11.3";
+constexpr const char* kFirmwareVersion = "0.12.0";
 constexpr uint32_t kSerialBaud = 115200;
 
 // ---- LED strip: Adafruit 1376, 5 m x 30 LED/m --------------------------------
@@ -17,6 +17,12 @@ constexpr int kLedDataPin = 7;    // -> SN74AHCT126N pin 2 (1A); pin 3 (1Y) -> 3
 // RAM is too tight for more (it ran out in step 10 trials of longer strips).
 constexpr int kMaxLedCount = 150;
 constexpr int kMinLedCount = 1;
+
+// Colour correction (Settings > Colour correction): each channel's output as a
+// percentage, to suit the room (a coloured wall tints what is seen). It can only
+// turn a channel down, never past full.
+constexpr int kMinCorrectionPercent = 20;
+constexpr int kMaxCorrectionPercent = 100;
 
 // ---- Microphone: ICS-43434 over I2S ------------------------------------------
 constexpr int kMicBclkPin = 4;

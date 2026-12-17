@@ -221,14 +221,6 @@ Attack, fall, hold and flash times are tuning constants in `src/config/`, set on
   bass end to the treble end); one trip round the wheel takes 5 s - 5 min (default 60 s).
   Each mode keeps its own place on the wheel and advances it at the current speed, so moving
   the speed slider never makes the colours jump.
-- **Evenly spaced rainbow colours (0.11.3):** the plain colour wheel (six equal sectors,
-  straight-line ramps) looks uneven on the LEDs: red turns orange almost at once while green
-  and blue linger. Measured as perceived hue (CIELAB, LED values as linear light), only 5% of
-  each trip looked red against 15% green and 18% blue. The rainbow now steps through the
-  wheel by a 36-point table (`evenHue` in `util/Rgb.cpp`) chosen so the perceived hue moves
-  at an even pace: each of red, yellow, green, cyan, blue and magenta now shows for 11-12% of
-  the trip. It applies to Rainbow mode (both shifts) and the spectrum modes' rainbow colour;
-  the speed setting still means one full trip round the wheel.
 - Both are saved in presets. The settings format is now version 2; version 1 records (the
   current settings and presets from earlier firmware) still load, with today's behaviour:
   All at once, 60 s, and the scanner's defaults.
@@ -259,6 +251,25 @@ not in presets, and kept by Reset settings (like Wi-Fi).
   internal RAM ran out (`esp-aes: Failed to allocate memory` a few seconds after Matter
   started; RAM had already been down to 2 KB at its lowest), and the board crash-looped.
   Rolled back to the 0.9.0 memory layout; the trial is on branch `step10-strip-setup`.
+
+### Colour correction (0.12.0)
+
+Settings → Colour correction: red, green and blue output each 20-100% (default 100%), stored
+under its own flash key (`colour`; version byte + three percentages). Like the strip setup:
+one for the whole device, not in presets, kept by Reset settings.
+
+- **Why:** the strip lights a blue-green wall, and what is seen is mostly the light bouncing
+  off it. The wall reflects green and blue well and red poorly, so in the rainbow red turns
+  orange to the eye as soon as a little green comes in. 0.11.3 tried a fixed perceptual
+  re-spacing of the rainbow (CIELAB hue, as if looking straight at the LEDs); on the wall it
+  made no visible difference, so it was dropped for a correction the user tunes by eye.
+- **Where:** the LED task scales each channel of the modes' frame (`colour_correction::apply`,
+  rounded to nearest) into a second buffer just before sending, so every mode, Gradient's
+  colours and Apple/Google Home colours are corrected while the stored colours are not.
+  The firmware update colours skip it, so they always look the same. It can only turn
+  channels down, so current never rises above the uncorrected frame's.
+- **Saving:** applies at once; written to flash 5 s after the last change (as the light
+  settings), and flushed before a restart.
 
 ---
 
@@ -311,8 +322,8 @@ Spike findings that shaped the code:
   don't resolve `.local` names. A DHCP reservation on the router keeps that address fixed.
 - **Settings view:** status (version, Wi-Fi network and signal, address, audio, CPU load,
   uptime), and maintenance actions, each confirmed first: Learn room noise, Forget Wi-Fi,
-  Reset settings (Wi-Fi and the strip setup are kept). Above them, Strip setup (section 6),
-  Apple Home & Google Home and Firmware update (below).
+  Reset settings (Wi-Fi, the strip setup and colour correction are kept). Above them, Strip
+  setup and Colour correction (section 6), Apple Home & Google Home and Firmware update (below).
 - **Staying in sync:** the page polls `/api/state` every 2 s, so changes from another phone
   (or Apple/Google Home later) appear within a couple of seconds. While a finger is on a
   control, polled values don't fight it. Live controls send at most 10 changes a second,
@@ -332,6 +343,8 @@ Spike findings that shaped the code:
   | `POST /api/preset/recall`, `/delete` | `slot` |
   | `POST /api/preset/rename` | `slot`, `name` (up to 24 bytes of UTF-8) |
   | `POST /api/action/learn-noise`, `/forget-wifi`, `/reset-settings` | none |
+  | `POST /api/strip` | `ledCount` (1-150), `bassEnd` (`left`/`right`) |
+  | `POST /api/colour` | `red`, `green`, `blue` (colour correction, 20-100 percent) |
 
   The same API makes scripting or a Homebridge plugin possible later.
 - **Testing without the board:** `tools/mock_server.py` serves the built page and answers

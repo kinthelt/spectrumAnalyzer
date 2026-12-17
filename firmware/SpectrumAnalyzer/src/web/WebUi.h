@@ -8,6 +8,7 @@
 //                              home-pair | home-unpair | home-resume (Apple Home / Google Home)
 //   POST /api/update           a firmware file (multipart form, field "firmware")
 //   POST /api/strip            strip setup (LEDs in use, bass end)
+//   POST /api/colour           colour correction (red, green, blue percent)
 //
 // This class is only the HTTP glue: what a request means is decided in WebApi,
 // which is unit-tested on a PC. It runs from the Arduino loop (core 1), the
@@ -34,11 +35,13 @@ class WebUi : public HttpService {
     std::function<bool()> removeAllHomes;   // remove every Home pairing
     std::function<void()> resumeHome;       // after a crash pause: allow Home again (then restart)
     std::function<void()> stripChanged;     // apply what applies at once (which end is bass)
+    std::function<void()> colourChanged;    // apply the new colour correction to the strip
     std::function<void()> restart;          // save what's pending and restart the board
   };
 
-  WebUi(SettingsManager& settings, StripSetupManager& strip, FirmwareUpdate& update, Hooks hooks)
-      : settings_(settings), strip_(strip), update_(update), hooks_(hooks) {}
+  WebUi(SettingsManager& settings, StripSetupManager& strip, ColourCorrectionManager& colour,
+        FirmwareUpdate& update, Hooks hooks)
+      : settings_(settings), strip_(strip), colour_(colour), update_(update), hooks_(hooks) {}
 
   void start() override;
   void stop() override;
@@ -54,12 +57,14 @@ class WebUi : public HttpService {
   void handlePreset(const char* action);
   void handleAction(const char* action);
   void handleStrip();
+  void handleColour();
   void handleUploadChunk();   // called for each piece of the file as it arrives
   void handleUploadDone();    // called once the whole request has arrived
 
   WebServer server_{80};
   SettingsManager& settings_;
   StripSetupManager& strip_;
+  ColourCorrectionManager& colour_;
   FirmwareUpdate& update_;
   Hooks hooks_;
   bool routesAdded_ = false;

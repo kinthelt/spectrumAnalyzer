@@ -6,13 +6,17 @@
 // Arduino loop publishes, so network work in the loop (web page, Wi-Fi setup)
 // can never delay a frame, and the two never touch the same data unguarded.
 // During a firmware update it shows the update colours instead of the mode
-// (see modes/UpdateBar.h).
+// (see modes/UpdateBar.h). Colour correction applies to what the modes draw,
+// not to the update colours.
 #pragma once
+
+#include <atomic>
 
 #include "../audio/AudioInput.h"
 #include "../config/Config.h"
 #include "../diag/FrameStats.h"
 #include "../modes/ModeManager.h"
+#include "../settings/ColourCorrection.h"
 #include "../settings/LightSettings.h"
 #include "../update/UpdateProgress.h"
 #include "../util/Shared.h"
@@ -34,6 +38,12 @@ class LedTask {
 
   // Bass end on the right: mirrors the whole picture. Safe from any task.
   void setMirrored(bool mirrored) { leds_.setMirrored(mirrored); }
+
+  // Colour correction for the modes' colours. Safe from any task; applies from the next frame.
+  void setCorrection(const ColourCorrection& c) {
+    correction_.store(static_cast<uint32_t>(c.red) | static_cast<uint32_t>(c.green) << 8 |
+                      static_cast<uint32_t>(c.blue) << 16);
+  }
 
  private:
   static void entry(void* self);
@@ -60,6 +70,8 @@ class LedTask {
   AudioFrame audioFrame_;
   bool haveAudio_ = false;
   uint32_t lastAudioMillis_ = 0;
-  Rgb frame_[config::kMaxLedCount];
+  Rgb frame_[config::kMaxLedCount];       // as the modes drew it
+  Rgb corrected_[config::kMaxLedCount];   // with colour correction, as sent
+  std::atomic<uint32_t> correction_{100u | 100u << 8 | 100u << 16};   // red | green << 8 | blue << 16
   int count_ = config::kMaxLedCount;   // LEDs in use
 };

@@ -70,7 +70,19 @@ void LedTask::drawFrame(uint32_t nowMillis) {
   } else {
     heldFrames_ = 0;
   }
-  leds_.write(frame_, count_);
+  // Colour correction for the room; the update colours are sent as they are, so
+  // they always mean the same thing.
+  const uint32_t packed = correction_.load();
+  ColourCorrection correction;
+  correction.red = static_cast<uint8_t>(packed);
+  correction.green = static_cast<uint8_t>(packed >> 8);
+  correction.blue = static_cast<uint8_t>(packed >> 16);
+  const Rgb* out = frame_;
+  if (!showUpdate && !correction.none()) {
+    for (int i = 0; i < count_; ++i) corrected_[i] = colour_correction::apply(correction, frame_[i]);
+    out = corrected_;
+  }
+  leds_.write(out, count_);
   leds_.show();
 
   stats_.recordFrame(leds_.lastShowMicros());

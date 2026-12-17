@@ -28,6 +28,7 @@
 #include "src/net/Connectivity.h"
 #include "src/net/PowerCycleCounter.h"
 #include "src/net/StationIp.h"
+#include "src/settings/ColourCorrectionManager.h"
 #include "src/settings/NvsSettingsStore.h"
 #include "src/settings/SettingsManager.h"
 #include "src/settings/StripSetupManager.h"
@@ -50,6 +51,7 @@
 static NvsSettingsStore store;
 static SettingsManager settings(store);
 static StripSetupManager strip(store);
+static ColourCorrectionManager colourCorrection(store);
 static StartupLog startupLog(store);
 static Shared<LightSettings> sharedSettings;
 static uint32_t publishedRevision = 0;
@@ -102,12 +104,13 @@ static void startLightsWhenReady() {
 static DeviceStatus deviceStatus();
 static void restartNow() {
   settings.flush();
+  colourCorrection.flush();
   LOG_INFO("boot", "restarting");
   delay(100);   // let the log line out
   ESP.restart();
 }
 
-static WebUi webUi(settings, strip, firmwareUpdate, WebUi::Hooks{
+static WebUi webUi(settings, strip, colourCorrection, firmwareUpdate, WebUi::Hooks{
                                  deviceStatus,
                                  [] { audio.requestNoiseLearning(); },
                                  [] { connectivity.forgetWifi(); },
@@ -115,6 +118,7 @@ static WebUi webUi(settings, strip, firmwareUpdate, WebUi::Hooks{
                                  [] { return smartHome.removeAllHomes(); },
                                  [] { smartHome.resume(); },
                                  [] { ledTask.setMirrored(strip.running().bassOnRight); },
+                                 [] { ledTask.setCorrection(colourCorrection.current()); },
                                  restartNow,
                              });
 
@@ -140,6 +144,7 @@ static DeviceStatus deviceStatus() {
   st.powerDipThisStart = powerDips.thisStartWasDip();
   st.stripChosen = strip.chosen();
   st.stripRunning = strip.running();
+  st.colourCorrection = colourCorrection.current();
   st.heapFree = ESP.getFreeHeap();
   st.heapLowest = ESP.getMinFreeHeap();
 
@@ -201,12 +206,17 @@ void setup() {
   startupLog.mark("settings loaded");
   publishSettings();
   firmwareUpdate.begin(millis());
-  firmwareUpdate.setBeforeRestart([] { settings.flush(); });
+  firmwareUpdate.setBeforeRestart([] {
+    settings.flush();
+    colourCorrection.flush();
+  });
   firmwareUpdate.setPauseHook([](bool paused) { audio.setPaused(paused); });
   smartHome.begin(resetWasCrash());
 
   strip.begin();
   ledTask.setMirrored(strip.running().bassOnRight);
+  colourCorrection.begin();
+  ledTask.setCorrection(colourCorrection.current());
   // The audio and LEDs start from loop(), after Matter's start-up (see startLightsWhenReady).
 
   startupLog.mark("Wi-Fi starting");
@@ -247,6 +257,7 @@ void loop() {
   markStartupStages();
   console.poll();
   settings.tick(millis());
+  colourCorrection.tick(millis());
   publishSettings();
   connectivity.loop(millis());
   // New firmware counts as good once it is on the Wi-Fi with the web page running.

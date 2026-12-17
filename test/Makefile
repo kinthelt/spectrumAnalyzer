@@ -30,10 +30,12 @@ FIRMWARE_SOURCES := \
 	$(SRC_DIR)/smarthome/CrashGuard.cpp \
 	$(SRC_DIR)/settings/StripSetup.cpp \
 	$(SRC_DIR)/settings/StripSetupManager.cpp \
+	$(SRC_DIR)/settings/ColourCorrection.cpp \
+	$(SRC_DIR)/settings/ColourCorrectionManager.cpp \
 	$(SRC_DIR)/util/StartupLog.cpp \
 	$(SRC_DIR)/util/PowerDips.cpp
 
-TEST_SOURCES := test_main.cpp test_settings.cpp test_modes.cpp test_audio.cpp test_net.cpp test_web.cpp test_update.cpp test_home.cpp test_strip.cpp test_startup.cpp test_power.cpp test_scanner.cpp
+TEST_SOURCES := test_main.cpp test_settings.cpp test_modes.cpp test_audio.cpp test_net.cpp test_web.cpp test_update.cpp test_home.cpp test_strip.cpp test_startup.cpp test_power.cpp test_scanner.cpp test_colour.cpp
 
 BUILD := build
 BIN := $(BUILD)/run_tests

@@ -1,7 +1,6 @@
 // Unit tests for src/util/Rgb and src/modes.
 
 #include <algorithm>
-#include <cmath>
 #include <cstdlib>
 
 #include "TestFramework.h"
@@ -24,30 +23,6 @@ LightSettings settingsWith(Mode mode) {
 
 bool isBlack(const Rgb& c) { return c.r == 0 && c.g == 0 && c.b == 0; }
 
-// Same colour give or take float rounding (the rainbow's clock and a hand-worked
-// position can differ in the last bit, which can move a byte by one).
-bool near(const Rgb& a, const Rgb& b) {
-  return std::abs(a.r - b.r) <= 2 && std::abs(a.g - b.g) <= 2 && std::abs(a.b - b.b) <= 2;
-}
-
-// CIELAB hue angle (degrees) of an LED colour, taking LED values as linear light
-// with sRGB primaries. Used to check the rainbow looks evenly spaced.
-float perceivedHue(const Rgb& c) {
-  const double r = c.r / 255.0, g = c.g / 255.0, b = c.b / 255.0;
-  const double x = 0.4124 * r + 0.3576 * g + 0.1805 * b;
-  const double y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const double z = 0.0193 * r + 0.1192 * g + 0.9505 * b;
-  auto f = [](double t) { return t > 0.008856 ? std::cbrt(t) : 7.787 * t + 16.0 / 116.0; };
-  const double fx = f(x / 0.9505), fy = f(y), fz = f(z / 1.089);
-  double h = std::atan2(200.0 * (fy - fz), 500.0 * (fx - fy)) * 180.0 / M_PI;
-  return static_cast<float>(h < 0 ? h + 360.0 : h);
-}
-
-float angleBetween(float a, float b) {
-  const float d = std::fabs(a - b);
-  return d > 180.0f ? 360.0f - d : d;
-}
-
 }  // namespace
 
 // ---- Colour maths -----------------------------------------------------------------
@@ -68,58 +43,6 @@ TEST(hue_is_always_fully_saturated) {
     CHECK_EQ(maxC, 255);
     CHECK_EQ(minC, 0);
   }
-}
-
-TEST(even_hue_starts_at_red_ends_at_red_and_only_moves_forward) {
-  CHECK(evenHue(0.0f) == 0.0f);
-  CHECK(evenHue(1.0f) == 0.0f);                          // wraps
-  CHECK(std::fabs(evenHue(-0.25f) - evenHue(0.75f)) < 1e-6f);
-  CHECK(rainbowRgb(0.0f) == (Rgb{255, 0, 0}));
-  float last = -1.0f;
-  for (int i = 0; i < 10000; ++i) {
-    const float h = evenHue(i / 10000.0f);
-    CHECK(h >= 0.0f && h < 1.0f);
-    CHECK(h > last);                                     // never stands still or goes back
-    last = h;
-  }
-  CHECK(evenHue(0.99999f) > 0.999f);                     // and arrives back at red smoothly
-}
-
-TEST(even_hue_has_no_jumps) {
-  // No step of 1/1000 of the cycle moves the wheel by more than 1/80: no visible jump.
-  for (int i = 0; i < 1000; ++i) {
-    const float a = evenHue(i / 1000.0f);
-    float b = evenHue((i + 1) / 1000.0f);
-    if (b < a) b += 1.0f;                                // the wrap at red
-    CHECK(b - a < 1.0f / 80);
-  }
-}
-
-TEST(rainbow_is_always_fully_saturated) {
-  for (int i = 0; i < 1000; ++i) {
-    const Rgb c = rainbowRgb(i / 1000.0f);
-    CHECK_EQ(std::max({c.r, c.g, c.b}), 255);
-    CHECK_EQ(std::min({c.r, c.g, c.b}), 0);
-  }
-}
-
-TEST(rainbow_shows_each_colour_for_about_as_long) {
-  // Share of the cycle that looks close (within 20 degrees of perceived hue) to
-  // each pure colour. Spread evenly it is 40/360, about 11%. With hueToRgb's even
-  // sectors red got 5% while blue got 18%.
-  const Rgb pure[] = {{255, 0, 0}, {255, 255, 0}, {0, 255, 0}, {0, 255, 255}, {0, 0, 255}, {255, 0, 255}};
-  constexpr int kSamples = 3600;
-  for (const Rgb& p : pure) {
-    const float target = perceivedHue(p);
-    int nearCount = 0;
-    for (int i = 0; i < kSamples; ++i) nearCount += angleBetween(perceivedHue(rainbowRgb(i / float(kSamples))), target) < 20.0f;
-    const float share = 100.0f * nearCount / kSamples;
-    CHECK(share > 9.5f && share < 13.0f);
-  }
-  // And the old even sectors really were uneven, so this test can tell the difference.
-  int redCount = 0;
-  for (int i = 0; i < kSamples; ++i) redCount += angleBetween(perceivedHue(hueToRgb(i / float(kSamples))), perceivedHue(pure[0])) < 20.0f;
-  CHECK(100.0f * redCount / kSamples < 7.0f);
 }
 
 TEST(lerp_and_scale) {
@@ -166,7 +89,7 @@ TEST(rainbow_whole_strip_one_colour_cycling) {
 
   const uint32_t cycle = config::kDefaultRainbowSeconds * 1000u;
   m.render(s, nullptr, cycle / 3, out, kN);
-  CHECK(near(out[0], rainbowRgb(1.0f / 3)));   // a third of the way round
+  CHECK(out[0] == (Rgb{0, 255, 0}));   // a third of the way round: green
 
   m.render(s, nullptr, cycle, out, kN);
   CHECK(out[0] == (Rgb{255, 0, 0}));   // full cycle: back to red
@@ -374,10 +297,10 @@ TEST(spectrum_colour_rainbow_cycle_or_fixed) {
   rig.s.spectrumColour = SpectrumColour::RainbowCycle;
   rig.step(&full, 30);   // the jump to full flashes white; let the flash fade
   // The rainbow started at the first frame (t = 10 ms). The next step adds 10 ms, so
-  // it lands exactly a third of a cycle after that.
+  // it lands exactly a third of a cycle after that: green.
   rig.t = config::kDefaultRainbowSeconds * 1000u / 3;
   rig.step(&held);
-  CHECK(near(rig.out[0], rainbowRgb(1.0f / 3)));
+  CHECK(rig.out[0] == (Rgb{0, 255, 0}));
   for (int i = 1; i < kN; ++i) CHECK(rig.out[i] == rig.out[0]);   // whole strip one hue
 
   rig.s.spectrumColour = SpectrumColour::Fixed;

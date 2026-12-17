@@ -130,6 +130,9 @@ The firmware limits the strip to **5 A**, leaving 1 A of the 6 A supply for the 
       side, flip **Bass end** (Settings → Strip setup); it applies at once.
 - [ ] If the strip was cut to fit, set **Number of LEDs** to match (Strip setup; restarts the
       lights).
+- [ ] With Rainbow running, adjust **Settings → Colour correction** until red, green and blue
+      each seem to last about as long against the wall (usually by lowering the channel the
+      wall's colour favours).
 
 ## 8. Recovery, tested in place
 

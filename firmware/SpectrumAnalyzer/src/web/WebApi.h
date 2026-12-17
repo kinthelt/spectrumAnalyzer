@@ -8,6 +8,7 @@
 //                              scannerTenths (10-100), scannerMotion (bounce|swing), scannerMusic
 //   POST /api/preset/<action>  save (slot, name?), recall (slot), rename (slot, name), delete (slot)
 //   POST /api/strip            ledCount, bassEnd (left|right)
+//   POST /api/colour           red, green, blue (colour correction, 20-100 percent)
 //   (POST /api/action/<name> and POST /api/update are handled in WebUi.)
 //
 // POST bodies are form fields (application/x-www-form-urlencoded). Changes are
@@ -18,6 +19,7 @@
 #include <string>
 #include <vector>
 
+#include "../settings/ColourCorrectionManager.h"
 #include "../settings/SettingsManager.h"
 #include "../settings/StripSetupManager.h"
 
@@ -54,6 +56,7 @@ struct DeviceStatus {
   // Strip setup (Settings > Strip setup)
   StripSetup stripChosen;                // as set on the page
   StripSetup stripRunning;               // what the lights are using
+  ColourCorrection colourCorrection;     // Settings > Colour correction
   // Memory: internal RAM free now, and the lowest it has been since start-up.
   uint32_t heapFree = 0;
   uint32_t heapLowest = 0;
@@ -74,6 +77,11 @@ std::string presetAction(const char* action, const FormArgs& args, SettingsManag
 // Changes the strip setup (fields present only; all or nothing). needsRestart:
 // the lights must restart to use it (the LED count changed).
 std::string applyStrip(const FormArgs& args, StripSetupManager& strip, bool* needsRestart);
+
+// Changes the colour correction (fields present only; all or nothing). Applies at
+// once; saved a few seconds later.
+std::string applyColourCorrection(const FormArgs& args, ColourCorrectionManager& correction,
+                                  uint32_t nowMillis);
 
 std::string errorJson(const std::string& message);
 

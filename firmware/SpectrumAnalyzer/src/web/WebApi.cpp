@@ -72,6 +72,26 @@ std::string applyStrip(const FormArgs& args, StripSetupManager& strip, bool* nee
   return strip.change(next, needsRestart);   // validates; nothing changes on an error
 }
 
+std::string applyColourCorrection(const FormArgs& args, ColourCorrectionManager& correction,
+                                  uint32_t nowMillis) {
+  ColourCorrection next = correction.current();
+  const struct {
+    const char* field;
+    uint8_t* value;
+  } channels[] = {{"red", &next.red}, {"green", &next.green}, {"blue", &next.blue}};
+  for (const auto& ch : channels) {
+    const char* s = args.get(ch.field);
+    if (s == nullptr) continue;
+    int v = 0;
+    if (!parseInt(s, config::kMinCorrectionPercent, config::kMaxCorrectionPercent, &v)) {
+      return std::string("'") + ch.field + "' must be " + std::to_string(config::kMinCorrectionPercent) +
+             "-" + std::to_string(config::kMaxCorrectionPercent);
+    }
+    *ch.value = static_cast<uint8_t>(v);
+  }
+  return correction.change(next, nowMillis);   // validates; nothing changes on an error
+}
+
 std::string errorJson(const std::string& message) {
   JsonWriter j;
   j.beginObject().key("error").value(message).endObject();
@@ -122,6 +142,15 @@ std::string stateJson(const SettingsManager& settings, const DeviceStatus& statu
   j.key("runningLedCount").value(static_cast<int>(status.stripRunning.ledCount));
   j.key("minLeds").value(config::kMinLedCount);
   j.key("maxLeds").value(config::kMaxLedCount);
+  j.endObject();
+
+  // Colour correction: percent per channel, and the limits for the page's sliders.
+  j.key("colourCorrection").beginObject();
+  j.key("red").value(static_cast<int>(status.colourCorrection.red));
+  j.key("green").value(static_cast<int>(status.colourCorrection.green));
+  j.key("blue").value(static_cast<int>(status.colourCorrection.blue));
+  j.key("min").value(config::kMinCorrectionPercent);
+  j.key("max").value(config::kMaxCorrectionPercent);
   j.endObject();
 
   j.key("status").beginObject();

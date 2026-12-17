@@ -445,6 +445,41 @@ async function openPage(browser, phone, scheme = "light") {
       await page.waitForSelector("#main-view:not([hidden])");
     });
 
+    await check("colour correction: sliders send live, survive a poll, and reset", async () => {
+      await page.click("#settings-btn");
+      await page.waitForSelector("#settings-view:not([hidden])");
+      for (const ch of ["red", "green", "blue"]) {
+        assert.strictEqual(await page.inputValue(`#cc-${ch}`), "100");
+        assert.strictEqual(await page.textContent(`#cc-${ch}-value`), "100%");
+      }
+      assert.ok(await page.isDisabled("#cc-reset"), "nothing to reset yet");
+
+      const t0 = Date.now() / 1000;
+      await page.fill("#cc-green", "65");   // fires input, like dragging to 65
+      assert.strictEqual(await page.textContent("#cc-green-value"), "65%");
+      await page.waitForFunction(async () => (await (await fetch("/api/state")).json()).colourCorrection.green === 65);
+      const sent = (await requests(t0)).filter((r) => r.path === "/api/colour");
+      assert.deepStrictEqual(sent.map((r) => r.fields), [{ green: "65" }]);
+      assert.ok(!(await page.isDisabled("#cc-reset")));
+
+      // After the page's next polls the slider still shows what was set.
+      await page.waitForTimeout(2500);
+      assert.strictEqual(await page.inputValue("#cc-green"), "65");
+      assert.strictEqual(await page.inputValue("#cc-red"), "100");
+      await page.screenshot({ path: path.join(OUT, `${phone}-colour.png`), fullPage: true });
+
+      // Out of range is refused by the lights (the slider can't go there, but the API is checked too).
+      const bad = await fetch(`${BASE}/api/colour`, { method: "POST", body: new URLSearchParams({ blue: "10" }) });
+      assert.strictEqual(bad.status, 400);
+
+      await page.click("#cc-reset");
+      await page.waitForFunction(() => document.querySelector("#cc-green").value === "100" &&
+                                       document.querySelector("#cc-green-value").textContent === "100%");
+      assert.ok(await page.isDisabled("#cc-reset"));
+      await page.click("#back-btn");
+      await page.waitForSelector("#main-view:not([hidden])");
+    });
+
     await check("no script errors", async () => {
       assert.deepStrictEqual(errors, []);
     });
