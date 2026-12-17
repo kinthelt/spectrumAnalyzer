@@ -1,6 +1,7 @@
 // Unit tests for src/util/Rgb and src/modes.
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 #include "TestFramework.h"
@@ -23,26 +24,83 @@ LightSettings settingsWith(Mode mode) {
 
 bool isBlack(const Rgb& c) { return c.r == 0 && c.g == 0 && c.b == 0; }
 
+// Same colour give or take rounding (the rainbow's clock can land a hair either side).
+bool near(const Rgb& a, const Rgb& b, int tolerance = 2) {
+  return std::abs(a.r - b.r) <= tolerance && std::abs(a.g - b.g) <= tolerance && std::abs(a.b - b.b) <= tolerance;
+}
+
+// FastLED 3.x hsv2rgb_rainbow at full saturation and value, transcribed in its own
+// 8-bit arithmetic, to check rainbowRgb against.
+Rgb fastLedRainbow(uint8_t hue) {
+  auto scale8 = [](int i, int s) { return static_cast<uint8_t>((i * s) >> 8); };
+  const int offset8 = (hue & 0x1F) << 3;
+  const int third = scale8(offset8, 256 / 3), twothirds = scale8(offset8, (256 * 2) / 3);
+  auto rgb = [](int r, int g, int b) { return Rgb{uint8_t(r), uint8_t(g), uint8_t(b)}; };
+  if (!(hue & 0x80)) {
+    if (!(hue & 0x40)) return (hue & 0x20) ? rgb(171, 85 + third, 0) : rgb(255 - third, third, 0);
+    return (hue & 0x20) ? rgb(0, 255 - third, third) : rgb(171 - twothirds, 170 + third, 0);
+  }
+  if (!(hue & 0x40)) return (hue & 0x20) ? rgb(third, 0, 255 - third) : rgb(0, 171 - twothirds, 85 + twothirds);
+  return (hue & 0x20) ? rgb(170 + third, 0, 85 - third) : rgb(85 + third, 0, 171 - third);
+}
+
 }  // namespace
 
 // ---- Colour maths -----------------------------------------------------------------
 
-TEST(hue_primaries) {
-  CHECK(hueToRgb(0.0f) == (Rgb{255, 0, 0}));
-  CHECK(hueToRgb(1.0f / 3) == (Rgb{0, 255, 0}));
-  CHECK(hueToRgb(2.0f / 3) == (Rgb{0, 0, 255}));
-  CHECK(hueToRgb(1.0f) == hueToRgb(0.0f));    // wraps
-  CHECK(hueToRgb(-0.5f) == hueToRgb(0.5f));   // negative wraps too
+TEST(rainbow_primaries_and_fastled_landmarks) {
+  CHECK(rainbowRgb(0.0f) == (Rgb{255, 0, 0}));
+  CHECK(rainbowRgb(1.0f / 8) == (Rgb{171, 85, 0}));    // orange
+  CHECK(rainbowRgb(2.0f / 8) == (Rgb{171, 170, 0}));   // yellow
+  CHECK(rainbowRgb(3.0f / 8) == (Rgb{0, 255, 0}));     // green
+  CHECK(rainbowRgb(4.0f / 8) == (Rgb{0, 171, 85}));    // aqua
+  CHECK(rainbowRgb(5.0f / 8) == (Rgb{0, 0, 255}));     // blue
+  CHECK(rainbowRgb(6.0f / 8) == (Rgb{85, 0, 171}));    // purple
+  CHECK(rainbowRgb(7.0f / 8) == (Rgb{170, 0, 85}));    // pink
+  CHECK(rainbowRgb(1.0f) == rainbowRgb(0.0f));         // wraps
+  CHECK(rainbowRgb(-0.5f) == rainbowRgb(0.5f));        // negative wraps too
 }
 
-TEST(hue_is_always_fully_saturated) {
-  for (int i = 0; i < 1000; ++i) {
-    const Rgb c = hueToRgb(i / 1000.0f);
-    const int maxC = std::max({c.r, c.g, c.b});
-    const int minC = std::min({c.r, c.g, c.b});
-    CHECK_EQ(maxC, 255);
-    CHECK_EQ(minC, 0);
+TEST(rainbow_matches_fastled_at_its_256_hues) {
+  int worst = 0;
+  for (int h = 0; h < 256; ++h) {
+    const Rgb ours = rainbowRgb(h / 256.0f), theirs = fastLedRainbow(static_cast<uint8_t>(h));
+    worst = std::max({worst, std::abs(ours.r - theirs.r), std::abs(ours.g - theirs.g), std::abs(ours.b - theirs.b)});
   }
+  std::printf("      worst difference from FastLED: %d of 255\n", worst);
+  CHECK(worst <= 3);   // FastLED's 8-bit steps fall just short of each section's end
+}
+
+TEST(rainbow_is_smooth_and_saturated) {
+  Rgb last = rainbowRgb(0.0f);
+  for (int i = 1; i <= 4000; ++i) {
+    const Rgb c = rainbowRgb(i / 4000.0f);
+    CHECK_EQ(std::min({c.r, c.g, c.b}), 0);    // never washed out with white
+    CHECK(std::max({c.r, c.g, c.b}) >= 127);   // FastLED's dimmest point is between purple and pink
+    CHECK(near(c, last, 3));                   // no jumps, even across section boundaries
+    last = c;
+  }
+}
+
+TEST(rainbow_gives_red_more_time) {
+  // Share of the wheel where one channel leads and the others are at most 20% of it.
+  // FastLED's spacing gives red about twice the six-sector wheel's 6.6%.
+  auto share = [](int lead) {
+    int n = 0;
+    for (int i = 0; i < 3600; ++i) {
+      const Rgb c = rainbowRgb(i / 3600.0f);
+      const int v[3] = {c.r, c.g, c.b};
+      bool ok = v[lead] > 0;
+      for (int k = 0; k < 3; ++k) ok = ok && (k == lead || v[k] * 5 <= v[lead]);
+      n += ok;
+    }
+    return 100.0f * n / 3600;
+  };
+  const float red = share(0), green = share(1), blue = share(2);
+  std::printf("      red %.1f%%, green %.1f%%, blue %.1f%%\n", red, green, blue);
+  CHECK(red > 11.5f && red < 13.5f);
+  CHECK(green > 8.5f && blue > 8.5f);
+  CHECK(red > green && red > blue);
 }
 
 TEST(lerp_and_scale) {
@@ -88,8 +146,8 @@ TEST(rainbow_whole_strip_one_colour_cycling) {
   for (int i = 1; i < kN; ++i) CHECK(out[i] == out[0]);
 
   const uint32_t cycle = config::kDefaultRainbowSeconds * 1000u;
-  m.render(s, nullptr, cycle / 3, out, kN);
-  CHECK(out[0] == (Rgb{0, 255, 0}));   // a third of the way round: green
+  m.render(s, nullptr, cycle * 3 / 8, out, kN);
+  CHECK(near(out[0], Rgb{0, 255, 0}));   // three eighths of the way round: green
 
   m.render(s, nullptr, cycle, out, kN);
   CHECK(out[0] == (Rgb{255, 0, 0}));   // full cycle: back to red
@@ -297,10 +355,10 @@ TEST(spectrum_colour_rainbow_cycle_or_fixed) {
   rig.s.spectrumColour = SpectrumColour::RainbowCycle;
   rig.step(&full, 30);   // the jump to full flashes white; let the flash fade
   // The rainbow started at the first frame (t = 10 ms). The next step adds 10 ms, so
-  // it lands exactly a third of a cycle after that: green.
-  rig.t = config::kDefaultRainbowSeconds * 1000u / 3;
+  // it lands exactly three eighths of a cycle after that: green.
+  rig.t = config::kDefaultRainbowSeconds * 1000u * 3 / 8;
   rig.step(&held);
-  CHECK(rig.out[0] == (Rgb{0, 255, 0}));
+  CHECK(near(rig.out[0], Rgb{0, 255, 0}));
   for (int i = 1; i < kN; ++i) CHECK(rig.out[i] == rig.out[0]);   // whole strip one hue
 
   rig.s.spectrumColour = SpectrumColour::Fixed;

@@ -10,8 +10,13 @@ struct Rgb {
   bool operator!=(const Rgb& o) const { return !(*this == o); }
 };
 
-// Fully saturated colour at hue 0..1 (0 = red, 1/3 = green, 2/3 = blue, wraps at 1).
-Rgb hueToRgb(float hue);
+// The rainbow's colour at hue 0..1 (wraps at 1), shaped like FastLED's
+// hsv2rgb_rainbow (the conversion behind CHSV and fill_rainbow): eight equal steps
+// red, orange, yellow, green, aqua, blue, purple, pink, so red to yellow takes a
+// quarter of the wheel, and the overall brightness stays fairly even (orange is
+// 171,85,0, not 255,128,0). Red 0, green 3/8, blue 5/8. Smooth between FastLED's
+// 256 hues, so a slow rainbow never steps.
+Rgb rainbowRgb(float hue);
 
 // Straight-line blend: t = 0 gives a, t = 1 gives b. t is clamped to 0..1.
 Rgb lerp(const Rgb& a, const Rgb& b, float t);

@@ -15,7 +15,7 @@ Build step 10 of 10: installation. On first start the board opens a
 **Spectrum-Setup** network for entering your Wi-Fi details; after that the web page is at
 **http://spectrum.local** (or the board's IP address, shown under Share on the page), and new
 firmware can be installed from its Settings page or with `tools/build.sh ota`. Pairing with
-Apple Home or Google Home is on the same Settings page. Modes: Spectrum Snappy, Spectrum Smooth, Solid, Gradient, Rainbow (all at once or sweeping, 5 s to 5 min per trip round the colours), Twinkle, Scanner (Larson scanner: Bounce or Swing, 1-10 s per sweep, optionally following the music);
+Apple Home or Google Home is on the same Settings page. Modes: Spectrum Snappy, Spectrum Smooth, Solid, Gradient, Rainbow (FastLED's rainbow, all at once or sweeping, 5 s to 5 min per trip round the colours), Twinkle, Scanner (Larson scanner: Bounce or Swing, 1-10 s per sweep, optionally following the music);
 settings and 8 presets saved to flash; Serial Monitor commands (type `help`).
 
 ### Strip length and bass end
@@ -32,10 +32,10 @@ Set on the web page under **Settings → Strip setup** (no reflashing needed):
 
 ### Colour correction
 
-**Settings → Colour correction** turns red, green or blue down (20-100%) to suit the room.
-Light bouncing off a coloured wall is tinted by it: against a blue-green wall, red barely
-shows in the rainbow before a little green outshines it, and lowering green (and perhaps
-blue) evens that out. It applies at once to every mode and to colours set from Apple/Google
+**Settings → Colour correction** turns red, green or blue down (20-100%) to suit the room:
+light bouncing off a coloured wall is tinted by it. The easy way to set it: choose Solid,
+pure white (#FFFFFF), and lower whichever channel the white leans towards until it looks
+white. It applies at once to every mode and to colours set from Apple/Google
 Home; the colours you pick are stored as picked and only the output is corrected, so presets
 keep working. The firmware update colours are never corrected. One setting for the whole
 device, not in presets, kept by "Reset settings".

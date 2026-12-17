@@ -60,16 +60,16 @@ int litCount(const Rgb* out, int n, uint8_t atLeast) {
   return lit;
 }
 
+// Where on the rainbow's wheel (0..1) a rainbow colour is: the nearest of 4096
+// points round rainbowRgb.
 float hueOf(const Rgb& c) {
-  // Inverse of hueToRgb for fully saturated colours, 0..1.
-  const float r = c.r / 255.0f, g = c.g / 255.0f, b = c.b / 255.0f;
-  const float mx = std::max({r, g, b}), mn = std::min({r, g, b}), d = mx - mn;
-  if (d <= 0) return 0;
-  float h;
-  if (mx == r) h = std::fmod((g - b) / d + 6.0f, 6.0f);
-  else if (mx == g) h = (b - r) / d + 2.0f;
-  else h = (r - g) / d + 4.0f;
-  return h / 6.0f;
+  int best = 0, bestDist = 1 << 30;
+  for (int i = 0; i < 4096; ++i) {
+    const Rgb r = rainbowRgb(i / 4096.0f);
+    const int d = (r.r - c.r) * (r.r - c.r) + (r.g - c.g) * (r.g - c.g) + (r.b - c.b) * (r.b - c.b);
+    if (d < bestDist) bestDist = d, best = i;
+  }
+  return best / 4096.0f;
 }
 
 float hueDistance(float a, float b) {
@@ -176,8 +176,8 @@ TEST(rainbow_speed_setting) {
   s.mode = Mode::Rainbow;
   s.rainbowSeconds = 30;
   m.render(s, nullptr, 0, out, kN);
-  m.render(s, nullptr, 10000, out, kN);   // a third of 30 s
-  CHECK(out[0] == (Rgb{0, 255, 0}));
+  m.render(s, nullptr, 11250, out, kN);   // three eighths of 30 s: green
+  CHECK(std::fabs(hueOf(out[0]) - 3.0f / 8) < 0.003f);
 }
 
 TEST(rainbow_speed_change_never_jumps) {

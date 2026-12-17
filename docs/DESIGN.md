@@ -259,10 +259,9 @@ under its own flash key (`colour`; version byte + three percentages). Like the s
 one for the whole device, not in presets, kept by Reset settings.
 
 - **Why:** the strip lights a blue-green wall, and what is seen is mostly the light bouncing
-  off it. The wall reflects green and blue well and red poorly, so in the rainbow red turns
-  orange to the eye as soon as a little green comes in. 0.11.3 tried a fixed perceptual
-  re-spacing of the rainbow (CIELAB hue, as if looking straight at the LEDs); on the wall it
-  made no visible difference, so it was dropped for a correction the user tunes by eye.
+  off it, tinted by the wall: pure white looked bluish. Tuned by eye with Solid at #FFFFFF.
+  It did not fix red's short time in the rainbow; the rainbow itself was changed for that
+  (0.13.0, below).
 - **Where:** the LED task scales each channel of the modes' frame (`colour_correction::apply`,
   rounded to nearest) into a second buffer just before sending, so every mode, Gradient's
   colours and Apple/Google Home colours are corrected while the stored colours are not.
@@ -270,6 +269,26 @@ one for the whole device, not in presets, kept by Reset settings.
   channels down, so current never rises above the uncorrected frame's.
 - **Saving:** applies at once; written to flash 5 s after the last change (as the light
   settings), and flushed before a restart.
+
+### Rainbow colours (0.13.0)
+
+Rainbow mode and the spectrum modes' rainbow use `rainbowRgb` (`util/Rgb.cpp`), shaped like
+FastLED's `hsv2rgb_rainbow` (the conversion behind `CHSV` and `fill_rainbow`, MIT licence):
+eight equal steps red, orange, yellow, green, aqua, blue, purple, pink, with landmarks such
+as orange 171,85,0 and yellow 171,170,0. Its steps are made continuous, so a slow rainbow
+never ticks; at FastLED's 256 hues it matches FastLED to within 1 count.
+
+- **Why:** the plain six-sector wheel (every colour with one channel at 255) gave red too
+  little time: red turns orange as soon as green comes in, and the bright yellow (255,255,0)
+  outshines it. Share of the wheel where one channel leads and the others are at most 20%
+  of it: six-sector red 6.6%, green 6.6%, blue 6.6%; FastLED red 12.5%, green 9.6%,
+  blue 9.3%.
+- **Tried first:** 0.11.3 re-spaced the six-sector wheel by perceived hue (CIELAB, as if
+  looking straight at the LEDs); against the wall it made no visible difference. 0.12.0's
+  colour correction fixed the wall's tint on white, but not red's time in the rainbow.
+- **Trade-off:** the in-between colours are dimmer than the six-sector wheel's (FastLED keeps
+  the overall brightness more even); the dimmest point, between purple and pink, is about
+  half brightness (127,0,129).
 
 ---
 

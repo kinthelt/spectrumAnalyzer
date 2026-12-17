@@ -3,7 +3,8 @@
 //   All at once  the whole strip one colour, moving round the colour wheel
 //   Sweep        kRainbowSweepSpan of the wheel spread along the strip, the colours
 //                travelling from the bass end to the treble end
-// One trip round the wheel takes settings.rainbowSeconds.
+// One trip round the wheel takes settings.rainbowSeconds. Colours come from
+// rainbowRgb (FastLED's rainbow), which gives red and orange a quarter of the wheel.
 #pragma once
 
 #include <cmath>
@@ -45,7 +46,7 @@ inline Rgb rainbowColour(RainbowShift shift, float phase, int i, int count) {
     hue -= config::kRainbowSweepSpan * static_cast<float>(i) / static_cast<float>(count - 1);
     hue -= std::floor(hue);
   }
-  return hueToRgb(hue);
+  return rainbowRgb(hue);
 }
 
 class RainbowMode : public LightMode {

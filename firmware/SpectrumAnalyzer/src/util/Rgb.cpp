@@ -10,18 +10,25 @@ uint8_t toByte(float x) { return static_cast<uint8_t>(clamp01(x) * 255.0f + 0.5f
 
 }  // namespace
 
-Rgb hueToRgb(float hue) {
+Rgb rainbowRgb(float hue) {
+  // FastLED's hsv2rgb_rainbow (MIT licence) at full saturation and value, with its
+  // 8-bit steps made continuous: "third" rises 0..85 and "two thirds" 0..170
+  // across each eighth of the wheel.
   hue -= std::floor(hue);                // wrap into 0..1
-  const float h6 = hue * 6.0f;
-  const int sector = static_cast<int>(h6) % 6;
-  const float f = h6 - std::floor(h6);   // position within the sector
-  switch (sector) {
-    case 0: return Rgb{255, toByte(f), 0};          // red -> yellow
-    case 1: return Rgb{toByte(1 - f), 255, 0};      // yellow -> green
-    case 2: return Rgb{0, 255, toByte(f)};          // green -> cyan
-    case 3: return Rgb{0, toByte(1 - f), 255};      // cyan -> blue
-    case 4: return Rgb{toByte(f), 0, 255};          // blue -> magenta
-    default: return Rgb{255, 0, toByte(1 - f)};     // magenta -> red
+  const float h8 = hue * 8.0f;
+  const int section = static_cast<int>(h8) % 8;
+  const float f = h8 - std::floor(h8);   // position within the section
+  const float third = 85.0f * f, twoThirds = 170.0f * f;
+  auto b = [](float v) { return toByte(v / 255.0f); };
+  switch (section) {
+    case 0: return Rgb{b(255 - third), b(third), 0};            // red -> orange
+    case 1: return Rgb{171, b(85 + third), 0};                  // orange -> yellow
+    case 2: return Rgb{b(171 - twoThirds), b(170 + third), 0};  // yellow -> green
+    case 3: return Rgb{0, b(255 - third), b(third)};            // green -> aqua
+    case 4: return Rgb{0, b(171 - twoThirds), b(85 + twoThirds)};  // aqua -> blue
+    case 5: return Rgb{b(third), 0, b(255 - third)};            // blue -> purple
+    case 6: return Rgb{b(85 + third), 0, b(171 - third)};       // purple -> pink
+    default: return Rgb{b(170 + third), 0, b(85 - third)};      // pink -> red
   }
 }
 
