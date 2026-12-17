@@ -221,6 +221,14 @@ Attack, fall, hold and flash times are tuning constants in `src/config/`, set on
   bass end to the treble end); one trip round the wheel takes 5 s - 5 min (default 60 s).
   Each mode keeps its own place on the wheel and advances it at the current speed, so moving
   the speed slider never makes the colours jump.
+- **Evenly spaced rainbow colours (0.11.3):** the plain colour wheel (six equal sectors,
+  straight-line ramps) looks uneven on the LEDs: red turns orange almost at once while green
+  and blue linger. Measured as perceived hue (CIELAB, LED values as linear light), only 5% of
+  each trip looked red against 15% green and 18% blue. The rainbow now steps through the
+  wheel by a 36-point table (`evenHue` in `util/Rgb.cpp`) chosen so the perceived hue moves
+  at an even pace: each of red, yellow, green, cyan, blue and magenta now shows for 11-12% of
+  the trip. It applies to Rainbow mode (both shifts) and the spectrum modes' rainbow colour;
+  the speed setting still means one full trip round the wheel.
 - Both are saved in presets. The settings format is now version 2; version 1 records (the
   current settings and presets from earlier firmware) still load, with today's behaviour:
   All at once, 60 s, and the scanner's defaults.

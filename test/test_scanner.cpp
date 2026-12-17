@@ -72,6 +72,18 @@ float hueOf(const Rgb& c) {
   return h / 6.0f;
 }
 
+// Where in the rainbow's cycle (0..1) a rainbow colour comes: the inverse of
+// rainbowRgb, found by searching evenHue, which only moves forward.
+float phaseOf(const Rgb& c) {
+  const float hue = hueOf(c);
+  float lo = 0.0f, hi = 1.0f;
+  for (int i = 0; i < 30; ++i) {
+    const float mid = (lo + hi) / 2;
+    (evenHue(mid) < hue ? lo : hi) = mid;
+  }
+  return lo;
+}
+
 float hueDistance(float a, float b) {
   float d = std::fabs(a - b);
   return d > 0.5f ? 1.0f - d : d;
@@ -177,7 +189,7 @@ TEST(rainbow_speed_setting) {
   s.rainbowSeconds = 30;
   m.render(s, nullptr, 0, out, kN);
   m.render(s, nullptr, 10000, out, kN);   // a third of 30 s
-  CHECK(out[0] == (Rgb{0, 255, 0}));
+  CHECK(std::fabs(phaseOf(out[0]) - 1.0f / 3) < 0.005f);
 }
 
 TEST(rainbow_speed_change_never_jumps) {
@@ -188,10 +200,10 @@ TEST(rainbow_speed_change_never_jumps) {
   s.rainbowSeconds = 60;
   m.render(s, nullptr, 0, out, kN);
   m.render(s, nullptr, 7000, out, kN);
-  const float before = hueOf(out[0]);
+  const float before = phaseOf(out[0]);
   s.rainbowSeconds = 5;   // much faster from here on
   m.render(s, nullptr, 7010, out, kN);
-  CHECK(hueDistance(hueOf(out[0]), before) < 0.01f);   // 10 ms at the new pace: barely moved
+  CHECK(hueDistance(phaseOf(out[0]), before) < 0.01f);   // 10 ms at the new pace: barely moved
 }
 
 TEST(rainbow_sweep_spreads_a_quarter_and_moves_bass_to_treble) {
@@ -202,14 +214,14 @@ TEST(rainbow_sweep_spreads_a_quarter_and_moves_bass_to_treble) {
   s.rainbowShift = RainbowShift::Sweep;
   s.rainbowSeconds = 60;
   m.render(s, nullptr, 0, out, kN);
-  CHECK(hueDistance(hueOf(out[0]), hueOf(out[kN - 1])) > 0.24f &&
-        hueDistance(hueOf(out[0]), hueOf(out[kN - 1])) < 0.26f);   // a quarter of the wheel
-  const float bassHue = hueOf(out[0]);
+  CHECK(hueDistance(phaseOf(out[0]), phaseOf(out[kN - 1])) > 0.24f &&
+        hueDistance(phaseOf(out[0]), phaseOf(out[kN - 1])) < 0.26f);   // a quarter of the wheel
+  const float bassHue = phaseOf(out[0]);
   // A colour travels towards the treble end: the bass end's colour now is found
   // further along a few seconds later.
   m.render(s, nullptr, 3000, out, kN);   // 1/20 of the wheel: 1/5 of the strip
   const int expected = (kN - 1) / 5;
-  CHECK(hueDistance(hueOf(out[expected]), bassHue) < 0.01f);
+  CHECK(hueDistance(phaseOf(out[expected]), bassHue) < 0.01f);
 }
 
 TEST(spectrum_rainbow_follows_shift_and_speed) {
@@ -223,10 +235,10 @@ TEST(spectrum_rainbow_follows_shift_and_speed) {
   s.spectrumColour = SpectrumColour::RainbowCycle;
   s.rainbowShift = RainbowShift::Sweep;
   for (uint32_t t = 0; t <= 2000; t += 10) m.render(s, &audio, t, out, kN);
-  CHECK(hueDistance(hueOf(out[0]), hueOf(out[kN - 1])) > 0.2f);   // sweeping, not one colour
+  CHECK(hueDistance(phaseOf(out[0]), phaseOf(out[kN - 1])) > 0.2f);   // sweeping, not one colour
   s.rainbowShift = RainbowShift::AllAtOnce;
   m.render(s, &audio, 2010, out, kN);
-  CHECK(hueDistance(hueOf(out[0]), hueOf(out[kN - 1])) < 0.01f);
+  CHECK(hueDistance(phaseOf(out[0]), phaseOf(out[kN - 1])) < 0.01f);
 }
 
 // ---- Settings format ---------------------------------------------------------------------------
